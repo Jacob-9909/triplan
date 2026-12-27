@@ -60,6 +60,7 @@ export interface KitMarkerProps {
   anchor?: string;
   offset?: [number, number];
   rotationAlignment?: string;
+  style?: CSSProperties;
   children?: ReactNode;
 }
 

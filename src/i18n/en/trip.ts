@@ -465,6 +465,11 @@ const en: Record<string, string> = {
   "좌표를 자동으로 찾으려면 로그인하거나 편집 링크가 필요해요.": "Sign in or use an edit link to auto-locate missing coordinates.",
   "일정을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.": "Couldn't save the itinerary. Please try again shortly.",
   "일정을 내보내지 못했어요.": "Couldn't export the itinerary.",
+  "표시할 Day 선택": "Select days to display",
+  "모두 보기": "Show all",
+  "실선 탈것 · 점선 도보": "Solid: transit/drive · Dashed: walk",
+  "지도에서 강조": "Highlight on map",
+  "강조 해제": "Clear highlight",
 };
 
 export default en;

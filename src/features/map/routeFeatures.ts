@@ -9,15 +9,22 @@ type Collection<F> = { type: "FeatureCollection"; features: F[] };
 
 export type LineKind = "walk" | "vehicle" | "drive" | "bike" | "estimate";
 
+export interface RouteFeatureOverrides {
+  /** 구간 id → 덮어쓸 선 색 (전체 일정 보기: Day 색) */
+  legColors?: Record<string, string>;
+  /** 강조할 구간 id 집합. 주어지면 여기 없는 구간은 dimmed: true (흐리게) */
+  highlightLegIds?: ReadonlySet<string> | null;
+}
+
 export interface RouteFeatures {
   /** 고른 이동수단의 경로 (단계별로 나뉨) */
-  lines: Collection<LineFeature<{ legId: string; color: string; kind: LineKind }>>;
+  lines: Collection<LineFeature<{ legId: string; color: string; kind: LineKind; dashed: boolean; dimmed: boolean }>>;
   /** 고른 구간의 다른 이동수단 경로 (흐리게) */
   alternatives: Collection<LineFeature<{ legId: string; method: RouteLeg["method"] }>>;
   /** 타고 내리는 곳 */
-  transfers: Collection<PointFeature<{ color: string }>>;
+  transfers: Collection<PointFeature<{ color: string; dimmed: boolean }>>;
   /** 길에서 떨어진 핀까지 잇는 짧은 선 */
-  connectors: Collection<LineFeature<Record<string, never>>>;
+  connectors: Collection<LineFeature<{ dimmed: boolean }>>;
 }
 
 /** 지도 출처 표기. 처음부터 고정해 둔다 (geojson 소스의 attribution 은 나중에 바꿔도 갱신되지 않는다) */
@@ -63,18 +70,24 @@ function kindOf(method: RouteLeg["method"]): LineKind {
   return "drive";
 }
 
+function dimmedFirst<T extends { properties: { dimmed: boolean } }>(items: T[]): T[] {
+  return [...items.filter((x) => x.properties.dimmed), ...items.filter((x) => !x.properties.dimmed)];
+}
+
 /** 구간마다 고른 이동수단의 실제 경로(없거나 낡았으면 추정 직선)와, 고른 구간의 대안 경로 */
 export function buildRouteFeatures(
   points: MapPoint[],
   legs: RouteLeg[],
   options: RouteOption[],
-  selectedLegId: string | null
+  selectedLegId: string | null,
+  overrides?: RouteFeatureOverrides
 ): RouteFeatures {
   const byId = new Map(points.map((p) => [p.id, p]));
   const lines: RouteFeatures["lines"]["features"] = [];
   const alternatives: RouteFeatures["alternatives"]["features"] = [];
   const transfers: RouteFeatures["transfers"]["features"] = [];
   const joins: RouteFeatures["connectors"]["features"] = [];
+  const highlight = overrides?.highlightLegIds ?? null;
 
   for (const leg of legs) {
     const from = byId.get(leg.from_point_id);
@@ -82,31 +95,48 @@ export function buildRouteFeatures(
     if (!from || !to) continue;
     const fresh = options.filter((o) => o.leg_id === leg.id && o.shape.length >= 2 && !isStale(o, from, to));
     const chosen = fresh.find((o) => o.method === leg.method);
+    const overrideColor = overrides?.legColors?.[leg.id];
+    const dimmed = Boolean(highlight) && !highlight!.has(leg.id);
 
     if (!chosen) {
-      lines.push(line({ legId: leg.id, color: ROUTE_COLORS.estimate, kind: "estimate" as const }, [[from.lng, from.lat], [to.lng, to.lat]]));
+      lines.push(
+        line(
+          { legId: leg.id, color: overrideColor ?? ROUTE_COLORS.estimate, kind: "estimate" as const, dashed: true, dimmed },
+          [[from.lng, from.lat], [to.lng, to.lat]]
+        )
+      );
     } else if (chosen.steps?.length) {
       for (const step of chosen.steps) {
         if (step.shape.length < 2) continue;
         const walk = step.mode === "walk";
-        const color = walk ? ROUTE_COLORS.walk : stepColor(step);
-        lines.push(line({ legId: leg.id, color, kind: walk ? ("walk" as const) : ("vehicle" as const) }, step.shape));
+        const color = overrideColor ?? (walk ? ROUTE_COLORS.walk : stepColor(step));
+        lines.push(
+          line(
+            { legId: leg.id, color, kind: walk ? ("walk" as const) : ("vehicle" as const), dashed: Boolean(overrideColor) && walk, dimmed },
+            step.shape
+          )
+        );
         if (!walk) {
           for (const c of [step.shape[0], step.shape[step.shape.length - 1]]) {
-            transfers.push({ type: "Feature", properties: { color }, geometry: { type: "Point", coordinates: c } });
+            transfers.push({ type: "Feature", properties: { color, dimmed }, geometry: { type: "Point", coordinates: c } });
           }
         }
       }
     } else {
       const kind = kindOf(chosen.method);
-      const color = kind === "walk" ? ROUTE_COLORS.walk : kind === "bike" ? ROUTE_COLORS.bike : ROUTE_COLORS.drive;
-      lines.push(line({ legId: leg.id, color, kind }, chosen.shape));
+      const color = overrideColor ?? (kind === "walk" ? ROUTE_COLORS.walk : kind === "bike" ? ROUTE_COLORS.bike : ROUTE_COLORS.drive);
+      lines.push(line({ legId: leg.id, color, kind, dashed: Boolean(overrideColor) && kind === "walk", dimmed }, chosen.shape));
     }
-    if (chosen) for (const c of connectors(chosen.shape, from, to)) joins.push(line({}, c));
+    if (chosen) for (const c of connectors(chosen.shape, from, to)) joins.push(line({ dimmed }, c));
 
     if (leg.id === selectedLegId) {
       for (const alt of fresh) if (alt.method !== leg.method) alternatives.push(line({ legId: leg.id, method: alt.method }, alt.shape));
     }
   }
-  return { lines: collection(lines), alternatives: collection(alternatives), transfers: collection(transfers), connectors: collection(joins) };
+  return {
+    lines: collection(highlight ? dimmedFirst(lines) : lines),
+    alternatives: collection(alternatives),
+    transfers: collection(highlight ? dimmedFirst(transfers) : transfers),
+    connectors: collection(highlight ? dimmedFirst(joins) : joins),
+  };
 }

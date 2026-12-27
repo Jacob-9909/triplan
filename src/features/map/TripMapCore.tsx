@@ -28,6 +28,12 @@ export interface TripMapCoreProps {
   pinColors?: Record<string, string>;
   /** 핀 번호 덮어쓰기 (장소 id → 그날 안에서의 순번, null 이면 번호 없음: 숙소) */
   pinLabels?: Record<string, number | null>;
+  /** 구간 선 색 덮어쓰기 (전체 일정 보기: 구간 id → Day 색) */
+  legColors?: Record<string, string>;
+  /** 강조할 구간 id 집합 (나머지 구간 흐리게) */
+  highlightLegIds?: ReadonlySet<string> | null;
+  /** 강조할 핀 id 집합 (나머지 핀 흐리게) */
+  highlightPointIds?: ReadonlySet<string> | null;
   /** 포인트에 연결된 지출 (팝업 정보 카드에 합계 표시용) */
   expenses?: Expense[];
   selectedPointId?: string | null;
@@ -75,6 +81,9 @@ export default function TripMapCore({
   onRouteOptionClick,
   pinColors,
   pinLabels,
+  legColors,
+  highlightLegIds = null,
+  highlightPointIds = null,
   expenses = [],
   selectedPointId = null,
   focusPointId = null,
@@ -279,41 +288,66 @@ export default function TripMapCore({
       >
         <NavigationControl position="top-right" showCompass={false} />
 
-        {showRoute && <RouteLine points={sortedPoints} legs={legs} options={routeOptions} selectedLegId={selectedLegId} kit={kit} />}
+        {showRoute && (
+          <RouteLine
+            points={sortedPoints}
+            legs={legs}
+            options={routeOptions}
+            selectedLegId={selectedLegId}
+            legColors={legColors}
+            highlightLegIds={highlightLegIds}
+            kit={kit}
+          />
+        )}
 
-        {sortedPoints.map((point, i) => (
-          <Marker key={point.id} latitude={point.lat} longitude={point.lng} anchor="bottom" offset={[0, 6]}>
-            <div className="pin-drop flex cursor-pointer flex-col items-center gap-1" style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}>
-              <PinMarker
-                category={point.category}
-                color={pinColors?.[point.id] ?? point.color}
-                label={numbered ? (pinLabels && point.id in pinLabels ? (pinLabels[point.id] ?? undefined) : i + 1) : undefined}
-                name={point.name}
-                selected={point.id === selectedPointId}
-                onClick={() => {
-                  setPopupId(point.id);
-                  onPointClick?.(point.id);
-                }}
-              />
-              {/* 항상 보이는 이름 라벨 — 클릭하면 상세 정보 팝업 */}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPopupId(point.id);
-                  onPointClick?.(point.id);
-                }}
-                className={`max-w-28 truncate rounded-full border px-2 py-0.5 text-[10px] font-semibold shadow-sm transition-colors ${
-                  point.id === selectedPointId
-                    ? "border-primary bg-primary text-white"
-                    : "border-border-subtle bg-surface/95 text-foreground/80 hover:border-primary hover:text-primary-strong"
+        {sortedPoints.map((point, i) => {
+          const dimmed = Boolean(highlightPointIds) && !highlightPointIds!.has(point.id);
+          return (
+            <Marker
+              key={point.id}
+              latitude={point.lat}
+              longitude={point.lng}
+              anchor="bottom"
+              offset={[0, 6]}
+              style={{ zIndex: dimmed ? 1 : point.id === selectedPointId ? 30 : 10 }}
+            >
+              <div
+                className={`pin-drop flex cursor-pointer flex-col items-center gap-1 transition-[opacity,transform] duration-200 ${
+                  dimmed ? "scale-90 opacity-25" : "opacity-100"
                 }`}
+                style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}
               >
-                {point.name}
-              </button>
-            </div>
-          </Marker>
-        ))}
+                <PinMarker
+                  category={point.category}
+                  color={pinColors?.[point.id] ?? point.color}
+                  label={numbered ? (pinLabels && point.id in pinLabels ? (pinLabels[point.id] ?? undefined) : i + 1) : undefined}
+                  name={point.name}
+                  selected={point.id === selectedPointId}
+                  onClick={() => {
+                    setPopupId(point.id);
+                    onPointClick?.(point.id);
+                  }}
+                />
+                {/* 항상 보이는 이름 라벨 — 클릭하면 상세 정보 팝업 */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPopupId(point.id);
+                    onPointClick?.(point.id);
+                  }}
+                  className={`max-w-28 truncate rounded-full border px-2 py-0.5 text-[10px] font-semibold shadow-sm transition-colors ${
+                    point.id === selectedPointId
+                      ? "border-primary bg-primary text-white"
+                      : "border-border-subtle bg-surface/95 text-foreground/80 hover:border-primary hover:text-primary-strong"
+                  }`}
+                >
+                  {point.name}
+                </button>
+              </div>
+            </Marker>
+          );
+        })}
 
         {popupPoint && (
           <Popup

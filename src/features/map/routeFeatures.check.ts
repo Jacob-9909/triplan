@@ -42,12 +42,37 @@ const ab = f.lines.features.filter((x) => x.properties.legId === "ab");
 assert.equal(ab.length, 3);
 assert.equal(ab.filter((x) => x.properties.kind === "vehicle").length, 1);
 assert.equal(ab.find((x) => x.properties.kind === "vehicle")!.properties.color, "#00a84d");
+assert.equal(ab.every((x) => x.properties.dashed === false && x.properties.dimmed === false), true);
 assert.ok(f.transfers.features.length >= 1);
 const bc = f.lines.features.filter((x) => x.properties.legId === "bc");
 assert.equal(bc.length, 1);
 assert.equal(bc[0].properties.kind, "estimate");
+assert.equal(bc[0].properties.dashed, true);
+assert.equal(bc[0].properties.dimmed, false);
 // 고른 구간이 없으면 흐린 대안도 없다
 assert.equal(f.alternatives.features.length, 0);
+
+// 전체 보기 덮어쓰기: Day 색을 쓰면 걷기·탈것·추정 모두 Day 색으로 통일되고 도보·추정만 dashed: true
+const dayColored = buildRouteFeatures(points, legs, [transit], null, {
+  legColors: { ab: "#e0782f", bc: "#2f6fdf" },
+});
+const abDay = dayColored.lines.features.filter((x) => x.properties.legId === "ab");
+assert.equal(abDay.every((x) => x.properties.color === "#e0782f"), true);
+assert.deepEqual(abDay.map((x) => x.properties.dashed), [true, false, true]);
+assert.equal(dayColored.transfers.features.every((t) => t.properties.color === "#e0782f"), true);
+const bcDay = dayColored.lines.features.find((x) => x.properties.legId === "bc")!;
+assert.equal(bcDay.properties.color, "#2f6fdf");
+assert.equal(bcDay.properties.dashed, true);
+
+// 강조 구간(highlightLegIds): 선택되지 않은 구간은 dimmed: true 이며 먼저(아래층에) 그려진다
+const focused = buildRouteFeatures(points, legs, [transit], null, {
+  legColors: { ab: "#e0782f", bc: "#2f6fdf" },
+  highlightLegIds: new Set(["bc"]),
+});
+assert.equal(focused.lines.features[0].properties.legId, "ab");
+assert.equal(focused.lines.features[0].properties.dimmed, true);
+assert.equal(focused.lines.features.at(-1)!.properties.legId, "bc");
+assert.equal(focused.lines.features.at(-1)!.properties.dimmed, false);
 
 // 구간을 고르면 그 구간의 다른 방법 2개가 흐리게
 const g = buildRouteFeatures(points, legs, [transit, option("ab", "walk", A, B), option("ab", "taxi", A, B)], "ab");

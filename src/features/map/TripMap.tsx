@@ -19,6 +19,12 @@ export interface TripMapProps {
   pinColors?: Record<string, string>;
   /** 핀 번호 덮어쓰기 (장소 id → 그날 안에서의 순번, null 이면 번호 없음: 숙소) */
   pinLabels?: Record<string, number | null>;
+  /** 구간 선 색 덮어쓰기 (전체 일정 보기: 구간 id → Day 색) */
+  legColors?: Record<string, string>;
+  /** 강조할 구간 id 집합 (나머지 구간 흐리게) */
+  highlightLegIds?: ReadonlySet<string> | null;
+  /** 강조할 핀 id 집합 (나머지 핀 흐리게) */
+  highlightPointIds?: ReadonlySet<string> | null;
   /** 포인트에 연결된 지출 (팝업 정보 카드용) */
   expenses?: Expense[];
   selectedPointId?: string | null;

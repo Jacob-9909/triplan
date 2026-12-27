@@ -140,23 +140,40 @@ export default function PlanTab({
   }
   const [stayNight, setStayNight] = useState<number | null>(null);
   const [suggestOpen, setSuggestOpen] = useState(false);
+  const [hiddenDays, setHiddenDays] = useState<Set<number>>(() => new Set());
+  const [hoveredDay, setHoveredDay] = useState<number | null>(null);
+  const [focusedDay, setFocusedDay] = useState<number | null>(null);
+
+  function toggleOverviewDay(d: number) {
+    setHiddenDays((prev) => {
+      const next = new Set(prev);
+      if (next.has(d)) next.delete(d);
+      else {
+        next.add(d);
+        if (focusedDay === d) setFocusedDay(null);
+        if (hoveredDay === d) setHoveredDay(null);
+      }
+      return next;
+    });
+  }
 
   /** Day 마다 장소·시각·구간·숙소 (전체 일정 보기에 쓴다) */
   const plan = useMemo(() => planDays(trip, points, legs, areaByDay, stayByNight), [trip, points, legs, areaByDay, stayByNight]);
+  const visibleOverviewDays = useMemo(() => plan.filter((d) => !hiddenDays.has(d.day)), [plan, hiddenDays]);
   // 후보함에는 숙소로 지정한 곳을 빼고 보여 준다 (숙소는 Day 맨 앞·뒤에 붙는다)
   const dayPoints = useMemo(
     () =>
       inOverview
-        ? plan.flatMap((d) => d.stops.map((s) => s.point))
+        ? visibleOverviewDays.flatMap((d) => d.stops.map((s) => s.point))
         : inBin
           ? actions.pointsOf(null).filter((p) => !stayIds.has(p.id))
           : actions.pointsOf(day),
-    [points, day, inBin, inOverview, plan, stayIds] // eslint-disable-line react-hooks/exhaustive-deps
+    [points, day, inBin, inOverview, visibleOverviewDays, stayIds] // eslint-disable-line react-hooks/exhaustive-deps
   );
   // 후보함은 순서가 없으니 이동 구간도 없다
   const dayLegs = useMemo(
-    () => (inBin ? [] : inOverview ? plan.flatMap((d) => d.legs) : adjacentLegs(dayPoints, legs)),
-    [legs, dayPoints, inBin, inOverview, plan]
+    () => (inBin ? [] : inOverview ? visibleOverviewDays.flatMap((d) => d.legs) : adjacentLegs(dayPoints, legs)),
+    [legs, dayPoints, inBin, inOverview, visibleOverviewDays]
   );
   // 이 Day 의 이동(열차·택시)과 결제: 일정 머리의 합계, 여행 당일 "다음 이동" 카드에 쓴다
   const planDay = inBin || inOverview ? undefined : plan.find((d) => d.day === day);
@@ -194,33 +211,50 @@ export default function PlanTab({
       });
     }
   }, [stays, dayPoints, legs, canEdit, inBin, inOverview, tripId, setLegs]);
-  /** 지도 핀: 그날 장소 + 숙소 (전체 보기면 모든 숙소). 숙소는 번호 없이 */
+  /** 지도 핀: 그날 장소 + 숙소 (전체 보기면 보이는 Day 에 걸린 숙소만). 숙소는 번호 없이 */
   const mapPoints = useMemo(() => {
-    const extras = inOverview ? points.filter((p) => stayIds.has(p.id)) : [stays.start?.point, stays.end?.point];
+    const visibleStayIds = inOverview
+      ? new Set(visibleOverviewDays.flatMap((d) => [d.start?.point.id, d.end?.point.id].filter((id): id is string => Boolean(id))))
+      : null;
+    const extras = inOverview ? points.filter((p) => visibleStayIds!.has(p.id)) : [stays.start?.point, stays.end?.point];
     const extra = extras.filter(
       (p, i, arr): p is MapPoint => !!p && arr.findIndex((q) => q?.id === p.id) === i && !dayPoints.some((d) => d.id === p.id)
     );
     return [...dayPoints, ...extra];
-  }, [dayPoints, stays, inOverview, points, stayIds]);
-  /** 전체 보기: Day 색 핀, 번호는 그날 안 순서 */
-  const overviewPins = useMemo(() => {
+  }, [dayPoints, stays, inOverview, points, visibleOverviewDays]);
+  /** 전체 보기: Day 색 핀·경로선, 번호는 그날 안 순서, 호버/고정한 Day 만 강조 */
+  const overviewMap = useMemo(() => {
     if (!inOverview) return null;
     const colors: Record<string, string> = {};
     const labels: Record<string, number> = {};
-    for (const d of plan)
+    const legColors: Record<string, string> = {};
+    for (const d of visibleOverviewDays) {
+      const c = dayColor(d.day);
       d.stops.forEach((s, i) => {
-        colors[s.point.id] = dayColor(d.day);
+        colors[s.point.id] = c;
         labels[s.point.id] = i + 1;
       });
-    return { colors, labels };
-  }, [inOverview, plan]);
+      for (const l of d.legs) legColors[l.id] = c;
+    }
+    const activeDayNum = hoveredDay ?? focusedDay;
+    const activeDay = activeDayNum != null ? visibleOverviewDays.find((d) => d.day === activeDayNum) : null;
+    let highlightLegIds: Set<string> | null = null;
+    let highlightPointIds: Set<string> | null = null;
+    if (activeDay) {
+      highlightLegIds = new Set(activeDay.legs.map((l) => l.id));
+      highlightPointIds = new Set(activeDay.stops.map((s) => s.point.id));
+      if (activeDay.start?.point) highlightPointIds.add(activeDay.start.point.id);
+      if (activeDay.end?.point) highlightPointIds.add(activeDay.end.point.id);
+    }
+    return { colors, labels, legColors, highlightLegIds, highlightPointIds };
+  }, [inOverview, visibleOverviewDays, hoveredDay, focusedDay]);
   const pinLabels = useMemo(() => {
-    const base: Record<string, number | null> | undefined = overviewPins?.labels;
+    const base: Record<string, number | null> | undefined = overviewMap?.labels;
     if (mapPoints.length === dayPoints.length) return base;
     const out = { ...(base ?? Object.fromEntries(dayPoints.map((p, i) => [p.id, i + 1]))) };
     for (const p of mapPoints) if (!(p.id in out)) out[p.id] = null;
     return out;
-  }, [overviewPins, mapPoints, dayPoints]);
+  }, [overviewMap, mapPoints, dayPoints]);
 
   const center = getTripCenter(trip.country, trip.region);
   const forecast = useForecast(center?.lat, center?.lng, trip.start_date, trip.end_date);
@@ -442,8 +476,11 @@ export default function PlanTab({
                 routeOptions={routes.options}
                 selectedLegId={selectedLegId}
                 onRouteOptionClick={canEdit ? routes.choose : undefined}
-                pinColors={overviewPins?.colors ?? grouping.pinColors}
+                pinColors={overviewMap?.colors ?? grouping.pinColors}
                 pinLabels={pinLabels}
+                legColors={overviewMap?.legColors}
+                highlightLegIds={overviewMap?.highlightLegIds}
+                highlightPointIds={overviewMap?.highlightPointIds}
                 expenses={expenses}
                 defaultCenter={center}
                 labelCountry={trip.country}
@@ -464,6 +501,52 @@ export default function PlanTab({
               />
             )}
           </MapPane>
+          {inOverview && plan.length > 1 && (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
+              <div role="group" aria-label={t("표시할 Day 선택")} className="flex flex-wrap items-center gap-1.5">
+                {plan.map((d) => {
+                  const hidden = hiddenDays.has(d.day);
+                  const focused = focusedDay === d.day;
+                  return (
+                    <button
+                      key={d.day}
+                      type="button"
+                      aria-pressed={!hidden}
+                      onClick={() => toggleOverviewDay(d.day)}
+                      onMouseEnter={() => !hidden && setHoveredDay(d.day)}
+                      onMouseLeave={() => setHoveredDay((cur) => (cur === d.day ? null : cur))}
+                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition ${
+                        hidden
+                          ? "border-border-subtle bg-surface-muted/60 text-foreground/45 line-through"
+                          : "border-border-subtle bg-surface text-foreground hover:border-ink"
+                      } ${focused ? "ring-1 ring-primary/50" : ""}`}
+                    >
+                      <span
+                        aria-hidden
+                        className={`h-2 w-2 shrink-0 rounded-full ${hidden ? "opacity-40" : ""}`}
+                        style={{ backgroundColor: dayColor(d.day) }}
+                      />
+                      Day {d.day}
+                    </button>
+                  );
+                })}
+                {hiddenDays.size > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setHiddenDays(new Set())}
+                    className="min-h-8 rounded-full px-2.5 py-1 text-xs font-semibold text-primary-strong transition hover:bg-primary-soft"
+                  >
+                    {t("모두 보기")}
+                  </button>
+                )}
+              </div>
+              <p className="inline-flex items-center gap-2 text-[11px] text-foreground/60">
+                <span aria-hidden className="inline-block h-0.5 w-3.5 rounded-full bg-foreground/60" />
+                <span aria-hidden className="inline-block w-3.5 border-t-2 border-dashed border-foreground/60" />
+                <span>{t("실선 탈것 · 점선 도보")}</span>
+              </p>
+            </div>
+          )}
         </div>
         <div
           className={
@@ -476,6 +559,18 @@ export default function PlanTab({
             <TripOverview
               days={plan}
               binCount={binCount}
+              hiddenDays={hiddenDays}
+              focusedDay={focusedDay}
+              onHoverDay={setHoveredDay}
+              onToggleFocusDay={(d) => {
+                setHiddenDays((prev) => {
+                  if (!prev.has(d)) return prev;
+                  const next = new Set(prev);
+                  next.delete(d);
+                  return next;
+                });
+                setFocusedDay((cur) => (cur === d ? null : d));
+              }}
               onPickDay={onDayChange}
               onOpen={(p) => {
                 setDetailId(p.id);

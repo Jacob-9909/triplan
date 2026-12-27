@@ -1,7 +1,7 @@
 "use client";
 
 import { format, parseISO } from "date-fns";
-import { BedDouble, ChevronRight, Inbox } from "lucide-react";
+import { BedDouble, ChevronRight, Crosshair, Inbox } from "lucide-react";
 import type { MapPoint } from "@/lib/types";
 import type { PlanDay } from "@/features/trip/itinerary";
 import { usePrefs } from "@/i18n/I18nProvider";
@@ -19,11 +19,19 @@ export const dayColor = (day: number) => AREA_COLORS[(day - 1) % AREA_COLORS.len
 export default function TripOverview({
   days,
   binCount,
+  hiddenDays,
+  focusedDay = null,
+  onHoverDay,
+  onToggleFocusDay,
   onPickDay,
   onOpen,
 }: {
   days: PlanDay[];
   binCount: number;
+  hiddenDays?: ReadonlySet<number>;
+  focusedDay?: number | null;
+  onHoverDay?: (day: number | null) => void;
+  onToggleFocusDay?: (day: number) => void;
   onPickDay: (day: number) => void;
   onOpen: (point: MapPoint) => void;
 }) {
@@ -46,43 +54,70 @@ export default function TripOverview({
         const color = dayColor(d.day);
         const first = d.stops[0];
         const last = d.stops[d.stops.length - 1];
+        const hidden = hiddenDays?.has(d.day) ?? false;
+        const focused = focusedDay === d.day;
         return (
-          <article key={d.day} className="card overflow-hidden">
-            <button
-              type="button"
-              onClick={() => onPickDay(d.day)}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-muted"
-            >
-              <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[3px] text-sm font-extrabold tabular-nums"
-                style={{ borderColor: color }}
+          <article
+            key={d.day}
+            onMouseEnter={() => !hidden && onHoverDay?.(d.day)}
+            onMouseLeave={() => onHoverDay?.(null)}
+            className={`card overflow-hidden transition-[opacity,box-shadow] ${hidden ? "opacity-55" : ""} ${
+              focused ? "ring-1 ring-primary/40" : ""
+            }`}
+          >
+            <div className="flex items-center">
+              <button
+                type="button"
+                onClick={() => onPickDay(d.day)}
+                className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-muted"
               >
-                {d.day}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-x-2 text-sm font-bold">
-                  Day {d.day}
-                  {d.date && (
-                    <span className="font-semibold text-foreground/68">{format(parseISO(d.date), t("M/d(E)"), { locale: df })}</span>
-                  )}
-                  {d.area && (
-                    <span className="max-w-40 truncate rounded-full bg-primary-soft px-2 py-0.5 text-[11px] text-primary-strong">{d.area}</span>
-                  )}
+                <span
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[3px] text-sm font-extrabold tabular-nums"
+                  style={{ borderColor: color }}
+                >
+                  {d.day}
                 </span>
-                <span className="mt-0.5 block text-xs tabular-nums text-foreground/68">
-                  {first && last
-                    ? [
-                        `${formatTime(d.start?.leave ?? first.arrive)} – ${formatTime(d.end?.arrive ?? last.leave)}`,
-                        t("{n}곳", { n: d.stops.length }),
-                        d.travelMin > 0 && t("이동 {time}", { time: formatDuration(d.travelMin, locale) }),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : t("아직 장소가 없어요")}
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-2 text-sm font-bold">
+                    Day {d.day}
+                    {d.date && (
+                      <span className="font-semibold text-foreground/68">{format(parseISO(d.date), t("M/d(E)"), { locale: df })}</span>
+                    )}
+                    {d.area && (
+                      <span className="max-w-40 truncate rounded-full bg-primary-soft px-2 py-0.5 text-[11px] text-primary-strong">{d.area}</span>
+                    )}
+                  </span>
+                  <span className="mt-0.5 block text-xs tabular-nums text-foreground/68">
+                    {first && last
+                      ? [
+                          `${formatTime(d.start?.leave ?? first.arrive)} – ${formatTime(d.end?.arrive ?? last.leave)}`,
+                          t("{n}곳", { n: d.stops.length }),
+                          d.travelMin > 0 && t("이동 {time}", { time: formatDuration(d.travelMin, locale) }),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : t("아직 장소가 없어요")}
+                  </span>
                 </span>
-              </span>
-              <ChevronRight size={18} className="shrink-0 text-foreground/45" aria-hidden />
-            </button>
+                <ChevronRight size={18} className="shrink-0 text-foreground/45" aria-hidden />
+              </button>
+              {onToggleFocusDay && (
+                <button
+                  type="button"
+                  onClick={() => onToggleFocusDay(d.day)}
+                  aria-pressed={focused}
+                  aria-label={focused ? t("강조 해제") : t("지도에서 강조")}
+                  title={focused ? t("강조 해제") : t("지도에서 강조")}
+                  className={`mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
+                    focused
+                      ? "bg-primary-soft text-primary-strong"
+                      : "text-foreground/50 hover:bg-surface-muted hover:text-foreground"
+                  }`}
+                >
+                  <Crosshair size={16} aria-hidden />
+                </button>
+              )}
+            </div>
             {d.stops.length > 0 && (
               <ol className="border-t border-border-subtle px-2 py-1.5">
                 {d.stops.map(({ point, arrive }, i) => (

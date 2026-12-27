@@ -27,16 +27,23 @@ export default function RouteLine({
   legs,
   options,
   selectedLegId,
+  legColors,
+  highlightLegIds,
   kit,
 }: {
   points: MapPoint[];
   legs: RouteLeg[];
   options: RouteOption[];
   selectedLegId: string | null;
+  legColors?: Record<string, string>;
+  highlightLegIds?: ReadonlySet<string> | null;
   kit: RouteLineKit;
 }) {
   const { Source, Layer } = kit;
-  const f = useMemo(() => buildRouteFeatures(points, legs, options, selectedLegId), [points, legs, options, selectedLegId]);
+  const f = useMemo(
+    () => buildRouteFeatures(points, legs, options, selectedLegId, { legColors, highlightLegIds }),
+    [points, legs, options, selectedLegId, legColors, highlightLegIds]
+  );
 
   return (
     <>
@@ -53,7 +60,12 @@ export default function RouteLine({
           id="route-join"
           type="line"
           layout={ROUND}
-          paint={{ "line-color": ROUTE_COLORS.walk, "line-width": 3, "line-dasharray": [0.2, 2] }}
+          paint={{
+            "line-color": ROUTE_COLORS.walk,
+            "line-width": 3,
+            "line-dasharray": [0.2, 2],
+            "line-opacity": ["case", ["boolean", ["get", "dimmed"], false], 0.2, 0.9],
+          }}
         />
       </Source>
       <Source
@@ -62,24 +74,43 @@ export default function RouteLine({
         data={f.lines}
         attribution={ROUTE_ATTRIBUTION}
       >
-        <Layer id="route-casing" type="line" layout={ROUND} paint={{ "line-color": "#ffffff", "line-width": 12, "line-opacity": 0.95 }} />
+        <Layer
+          id="route-casing"
+          type="line"
+          layout={ROUND}
+          paint={{
+            "line-color": "#ffffff",
+            "line-width": ["case", ["boolean", ["get", "dimmed"], false], 9, 12],
+            "line-opacity": ["case", ["boolean", ["get", "dimmed"], false], 0.25, 0.95],
+          }}
+        />
         <Layer
           id="route-line"
           type="line"
-          filter={["!=", ["get", "kind"], "estimate"]}
+          filter={["!", ["boolean", ["get", "dashed"], false]]}
           layout={ROUND}
-          paint={{ "line-color": ["get", "color"], "line-width": 8 }}
+          paint={{
+            "line-color": ["get", "color"],
+            "line-width": ["case", ["boolean", ["get", "dimmed"], false], 5, 8],
+            "line-opacity": ["case", ["boolean", ["get", "dimmed"], false], 0.24, 1],
+          }}
         />
         <Layer
           id="route-estimate"
           type="line"
-          filter={["==", ["get", "kind"], "estimate"]}
+          filter={["boolean", ["get", "dashed"], false]}
           layout={ROUND}
-          paint={{ "line-color": ["get", "color"], "line-width": 5, "line-dasharray": [1.5, 1.5] }}
+          paint={{
+            "line-color": ["get", "color"],
+            "line-width": ["case", ["boolean", ["get", "dimmed"], false], 3.5, 5.5],
+            "line-opacity": ["case", ["boolean", ["get", "dimmed"], false], 0.24, 0.95],
+            "line-dasharray": [1.6, 1.6],
+          }}
         />
         <Layer
           id="route-arrows"
           type="symbol"
+          filter={["!", ["boolean", ["get", "dimmed"], false]]}
           layout={{
             "symbol-placement": "line",
             "symbol-spacing": 60,
@@ -95,7 +126,14 @@ export default function RouteLine({
         <Layer
           id="route-transfer"
           type="circle"
-          paint={{ "circle-radius": 5, "circle-color": "#ffffff", "circle-stroke-color": ["get", "color"], "circle-stroke-width": 3 }}
+          paint={{
+            "circle-radius": 5,
+            "circle-color": "#ffffff",
+            "circle-stroke-color": ["get", "color"],
+            "circle-stroke-width": 3,
+            "circle-opacity": ["case", ["boolean", ["get", "dimmed"], false], 0.22, 1],
+            "circle-stroke-opacity": ["case", ["boolean", ["get", "dimmed"], false], 0.22, 1],
+          }}
         />
       </Source>
     </>
