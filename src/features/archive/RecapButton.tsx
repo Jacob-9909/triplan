@@ -21,7 +21,7 @@ export default function RecapButton({ tripId }: { tripId: string }) {
     <>
       <button
         type="button"
-        className="btn btn-primary"
+        className="btn btn-primary px-5"
         onClick={() => {
           setVersion(Date.now());
           setStatus("loading");

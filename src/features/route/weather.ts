@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { addDays, format, max, min, parseISO } from "date-fns";
+import { addDays, format, max, min, parseISO, startOfDay } from "date-fns";
+import type { WeatherKind } from "@/features/ui/icons";
 
 export interface DayForecast {
-  emoji: string;
+  kind: WeatherKind;
   label: string;
   max: number;
   min: number;
@@ -12,16 +13,16 @@ export interface DayForecast {
   rain: number | null;
 }
 
-/** WMO 날씨 코드 → 이모지·이름 */
-function describe(code: number): { emoji: string; label: string } {
-  if (code === 0) return { emoji: "☀️", label: "맑음" };
-  if (code <= 2) return { emoji: "🌤️", label: "구름 조금" };
-  if (code === 3) return { emoji: "☁️", label: "흐림" };
-  if (code <= 48) return { emoji: "🌫️", label: "안개" };
-  if (code <= 57) return { emoji: "🌦️", label: "이슬비" };
-  if (code <= 67 || (code >= 80 && code <= 82)) return { emoji: "🌧️", label: "비" };
-  if (code <= 77 || code === 85 || code === 86) return { emoji: "🌨️", label: "눈" };
-  return { emoji: "⛈️", label: "뇌우" };
+/** WMO 날씨 코드 → 벡터 아이콘 종류·이름 */
+function describe(code: number): { kind: WeatherKind; label: string } {
+  if (code === 0) return { kind: "clear", label: "맑음" };
+  if (code <= 2) return { kind: "partly-cloudy", label: "구름 조금" };
+  if (code === 3) return { kind: "cloudy", label: "흐림" };
+  if (code <= 48) return { kind: "fog", label: "안개" };
+  if (code <= 57) return { kind: "drizzle", label: "이슬비" };
+  if (code <= 67 || (code >= 80 && code <= 82)) return { kind: "rain", label: "비" };
+  if (code <= 77 || code === 85 || code === 86) return { kind: "snow", label: "눈" };
+  return { kind: "storm", label: "뇌우" };
 }
 
 /** 예보는 오늘부터 16일 안쪽만 나온다 */
@@ -36,7 +37,7 @@ export function useForecast(lat: number | undefined, lng: number | undefined, st
 
   useEffect(() => {
     if (lat == null || lng == null || !start || !end) return;
-    const today = new Date();
+    const today = startOfDay(new Date());
     const from = max([parseISO(start), today]);
     const to = min([parseISO(end), addDays(today, RANGE_DAYS)]);
     if (from > to) return;

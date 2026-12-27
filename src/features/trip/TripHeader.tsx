@@ -67,6 +67,7 @@ export default function TripHeader({
           city={trip.region}
           title={trip.title}
           src={coverUrl(trip.cover_image_url)}
+          priority
         />
       </motion.div>
       </div>

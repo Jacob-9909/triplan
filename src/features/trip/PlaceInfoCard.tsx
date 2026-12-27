@@ -32,6 +32,7 @@ export default function PlaceInfoCard({
   // 이름·위치·언어가 바뀌면 다시 찾는다. 받은 결과는 그때의 key 와 함께 두고, key 가 다르면 불러오는 중으로 본다
   const key = `${point.id}|${point.name}|${point.lat}|${point.lng}|${locale}`;
   const [loaded, setLoaded] = useState<{ key: string; info: PlaceInfo | null } | null>(null);
+  const [failedImages, setFailedImages] = useState<string[]>([]);
   useEffect(() => {
     let live = true;
     apiGet<{ info: PlaceInfo | null; point: Partial<MapPoint> | null }>(`/api/places/info?point_id=${point.id}&locale=${locale}`)
@@ -55,9 +56,15 @@ export default function PlaceInfoCard({
 
   return (
     <section className="space-y-3">
-      {info.image && (
+      {info.image && !failedImages.includes(info.image) && (
         // eslint-disable-next-line @next/next/no-img-element -- 위키미디어 외부 이미지, 크기를 모른다
-        <img src={info.image} alt="" loading="lazy" className="aspect-[16/9] w-full rounded-2xl bg-surface-muted object-cover" />
+        <img
+          src={info.image}
+          alt=""
+          loading="lazy"
+          onError={() => setFailedImages((prev) => (prev.includes(info.image!) ? prev : [...prev, info.image!]))}
+          className="aspect-[16/9] w-full rounded-2xl bg-surface-muted object-cover"
+        />
       )}
       {info.summary && <p className="line-clamp-4 text-sm leading-relaxed text-foreground/80">{info.summary}</p>}
       {info.phone && (

@@ -24,7 +24,18 @@ export async function POST(request: Request) {
     return jsonError(`로그인을 ${MAX_FAILS}번 틀려서 잠겼어요. ${min}분 뒤에 다시 시도해 주세요.`, 429); // i18n-ignore
   }
   // 검사 전에 시도를 먼저 기록해, 동시에 몰려온 요청도 5번까지만 비밀번호를 확인한다
-  if (fails.size > 10_000) fails.clear(); // 없는 아이디로 메모리를 채우지 못하게
+  if (fails.size >= 10_000) {
+    // 만료된 잠금을 먼저 비우고, 그래도 많으면 잠기지 않은 오래된 항목부터 지워 활성 잠금은 지킨다
+    for (const [k, v] of fails) {
+      if (v.lockedUntil > 0 && v.lockedUntil <= now) fails.delete(k);
+    }
+    if (fails.size >= 10_000) {
+      for (const [k, v] of fails) {
+        if (v.lockedUntil === 0) fails.delete(k);
+        if (fails.size < 10_000) break;
+      }
+    }
+  }
   const count = (entry?.count ?? 0) + 1;
   fails.set(key, count >= MAX_FAILS ? { count: 0, lockedUntil: now + LOCK_MS } : { count, lockedUntil: 0 });
 

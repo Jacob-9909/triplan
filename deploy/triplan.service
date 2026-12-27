@@ -2,7 +2,7 @@
 # 설치: sudo cp deploy/triplan.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now triplan
 [Unit]
 Description=triplan (Next.js standalone)
-After=network-online.target postgresql.service
+After=network-online.target postgresql.service postgresql@17-main.service
 Wants=network-online.target
 
 [Service]

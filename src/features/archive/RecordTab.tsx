@@ -3,7 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { addDays, format, parseISO } from "date-fns";
-import { Cloud, CloudRain, Coins, Footprints, MapPin, Snowflake, Star, Sun, Wallet, Wind, type LucideIcon } from "lucide-react";
+import { Cloud, CloudRain, Coins, Footprints, MapPin, Snowflake, Star, Sun, Wallet, Wind } from "lucide-react";
+import {
+  MoodBadIcon,
+  MoodGoodIcon,
+  MoodGreatIcon,
+  MoodOkayIcon,
+  MoodTiredIcon,
+  type AppIcon,
+} from "@/features/ui/icons";
 import type { Expense, MapPoint, Mood, RouteLeg, Trip, TripDay, Weather } from "@/lib/types";
 import { apiGet, apiPost } from "@/lib/api";
 import { useTripChanges } from "@/lib/realtime";
@@ -16,7 +24,7 @@ import TripStamp from "./TripStamp";
 import RecapButton from "./RecapButton";
 import { tripStats } from "./stats";
 
-const WEATHER: { id: Weather; label: string; icon: LucideIcon }[] = [
+const WEATHER: { id: Weather; label: string; icon: AppIcon }[] = [
   { id: "sunny", label: "맑음", icon: Sun },
   { id: "cloudy", label: "흐림", icon: Cloud },
   { id: "rain", label: "비", icon: CloudRain },
@@ -24,12 +32,12 @@ const WEATHER: { id: Weather; label: string; icon: LucideIcon }[] = [
   { id: "wind", label: "바람", icon: Wind },
 ];
 
-const MOOD: { id: Mood; label: string; emoji: string }[] = [
-  { id: "great", label: "최고", emoji: "🤩" },
-  { id: "good", label: "좋음", emoji: "😊" },
-  { id: "okay", label: "보통", emoji: "🙂" },
-  { id: "tired", label: "피곤", emoji: "😪" },
-  { id: "bad", label: "별로", emoji: "😞" },
+const MOOD: { id: Mood; label: string; icon: AppIcon }[] = [
+  { id: "great", label: "최고", icon: MoodGreatIcon },
+  { id: "good", label: "좋음", icon: MoodGoodIcon },
+  { id: "okay", label: "보통", icon: MoodOkayIcon },
+  { id: "tired", label: "피곤", icon: MoodTiredIcon },
+  { id: "bad", label: "별로", icon: MoodBadIcon },
 ];
 
 type DayPatch = Partial<Pick<TripDay, "weather" | "mood" | "note">>;
@@ -171,7 +179,7 @@ function Emphasis({ text, bold }: { text: string; bold: string }) {
   );
 }
 
-function Tile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+function Tile({ icon: Icon, label, value }: { icon: AppIcon; label: string; value: string }) {
   return (
     <div className="rounded-xl bg-surface-muted px-3 py-2.5">
       <dt className="flex items-center gap-1 text-[11px] font-semibold text-foreground/68">
@@ -206,7 +214,11 @@ function DayCard({
   // 다른 사람이 고친 일기를 받으면 반영한다 (내가 쓰는 중이 아닐 때)
   const [focused, setFocused] = useState(false);
   const remote = record?.note ?? "";
-  if (!focused && note !== remote) setNote(remote);
+  const [prevRemote, setPrevRemote] = useState(remote);
+  if (prevRemote !== remote) {
+    setPrevRemote(remote);
+    if (!focused) setNote(remote);
+  }
 
   const weather = WEATHER.find((w) => w.id === record?.weather);
   const mood = MOOD.find((m) => m.id === record?.mood);
@@ -226,7 +238,7 @@ function DayCard({
         {!canEdit && (weather || mood) && (
           <span className="flex items-center gap-2 text-sm text-foreground/72">
             {weather && <weather.icon size={16} aria-label={t(weather.label)} />}
-            {mood && <span aria-label={t(mood.label)}>{mood.emoji}</span>}
+            {mood && <mood.icon size={16} aria-label={t(mood.label)} />}
           </span>
         )}
       </header>
@@ -253,7 +265,7 @@ function DayCard({
             })}
           </div>
           <div role="group" aria-label={t("기분")} className="flex gap-1">
-            {MOOD.map(({ id, label, emoji }) => {
+            {MOOD.map(({ id, label, icon: Icon }) => {
               const on = record?.mood === id;
               return (
                 <button
@@ -262,11 +274,11 @@ function DayCard({
                   aria-label={t(label)}
                   title={t(label)}
                   onClick={() => onSaveDay({ mood: on ? null : id })}
-                  className={`flex h-9 w-9 items-center justify-center rounded-full text-lg transition ${
-                    on ? "bg-primary-soft ring-2 ring-primary" : "bg-surface-muted opacity-60 hover:opacity-100"
+                  className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
+                    on ? "bg-primary-soft text-primary-strong ring-2 ring-primary" : "bg-surface-muted text-foreground/68 hover:bg-primary-soft hover:text-primary-strong"
                   }`}
                 >
-                  {emoji}
+                  <Icon size={18} aria-hidden />
                 </button>
               );
             })}
@@ -314,6 +326,13 @@ function PlaceReview({
 }) {
   const t = useT();
   const [review, setReview] = useState(point.review ?? "");
+  const [focused, setFocused] = useState(false);
+  const remote = point.review ?? "";
+  const [prevRemote, setPrevRemote] = useState(remote);
+  if (prevRemote !== remote) {
+    setPrevRemote(remote);
+    if (!focused) setReview(remote);
+  }
   const [error, setError] = useState<string | null>(null);
 
   async function save(patch: PointPatch) {
@@ -332,7 +351,11 @@ function PlaceReview({
           <input
             value={review}
             onChange={(e) => setReview(e.target.value)}
-            onBlur={() => review.trim() !== (point.review ?? "") && void save({ review: review.trim() || null })}
+            onFocus={() => setFocused(true)}
+            onBlur={() => {
+              setFocused(false);
+              if (review.trim() !== remote) void save({ review: review.trim() || null });
+            }}
             maxLength={500}
             aria-label={t("{name} 한줄평", { name: point.name })}
             placeholder={t("한줄평")}

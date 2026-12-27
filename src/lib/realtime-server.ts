@@ -28,10 +28,14 @@ function scheduleReconnect() {
   if (retryTimer || subscribers.size === 0) return;
   retryTimer = setTimeout(() => {
     retryTimer = null;
-    void ensureListening().then(() => {
-      // 끊긴 동안 놓친 변경이 있을 수 있으니 보고 있는 여행 전부 다시 불러오게 한다
-      for (const set of subscribers.values()) set.forEach((fn) => fn("*"));
-    });
+    void ensureListening()
+      .then(() => {
+        // 끊긴 동안 놓친 변경이 있을 수 있으니 보고 있는 여행 전부 다시 불러오게 한다
+        for (const set of subscribers.values()) set.forEach((fn) => fn("*"));
+      })
+      .catch(() => {
+        // ensureListening 에서 이미 로그와 재시도 예약을 처리한다
+      });
   }, 3000);
 }
 

@@ -97,12 +97,12 @@ export async function requireEditBody(request: Request, tripId: unknown) {
 }
 
 /** [id] 라우트 공통: id 검증 + 행의 여행에 대한 편집 권한 */
-async function guardRow(request: Request, table: ChildTable, id: string) {
+async function guardRow(request: Request, table: ChildTable, id: string): Promise<{ tripId: string } | Response> {
   if (!UUID_RE.test(id)) return jsonError("invalid id", 400);
   const tripId = await tripIdOf(table, id);
   if (!tripId) return jsonError("not found", 404);
   const access = await requireTrip(request, tripId, "edit");
-  return access instanceof Response ? access : null;
+  return access instanceof Response ? access : { tripId };
 }
 
 /** PATCH: 허용된 컬럼만 갱신 */
@@ -112,14 +112,35 @@ export async function patchChild(
   id: string,
   allowed: readonly string[]
 ) {
-  const denied = await guardRow(request, table, id);
-  if (denied) return denied;
+  const guarded = await guardRow(request, table, id);
+  if (guarded instanceof Response) return guarded;
   try {
-    const b = await request.json();
-    if (b && "link_url" in b) {
+    const b = await request.json().catch(() => null);
+    if (!b || typeof b !== "object") return jsonError("invalid json", 400);
+    if ("link_url" in b) {
       const url = cleanUrl(b.link_url);
       if (url === undefined) return jsonError("link_url must start with http:// or https://", 400);
       b.link_url = url;
+    }
+    if ("url" in b) {
+      const url = cleanUrl(b.url);
+      if (url === undefined) return jsonError("url must start with http:// or https://", 400);
+      b.url = url;
+    }
+    if (table === "map_points") {
+      if (b.lat !== undefined) {
+        const lat = Number(b.lat);
+        if (!Number.isFinite(lat) || lat < -90 || lat > 90) return jsonError("invalid coordinates", 400);
+        b.lat = lat;
+      }
+      if (b.lng !== undefined) {
+        const lng = Number(b.lng);
+        if (!Number.isFinite(lng) || lng < -180 || lng > 180) return jsonError("invalid coordinates", 400);
+        b.lng = lng;
+      }
+    }
+    if (table === "expenses" && b.point_id != null && !(await pointsBelongTo(guarded.tripId, [b.point_id]))) {
+      return jsonError("point must belong to the trip", 400);
     }
     const bad = invalidPointField(b);
     if (bad) return jsonError(bad, 400);
@@ -156,8 +177,8 @@ export async function patchChild(
 }
 
 export async function deleteChild(request: Request, table: ChildTable, id: string) {
-  const denied = await guardRow(request, table, id);
-  if (denied) return denied;
+  const guarded = await guardRow(request, table, id);
+  if (guarded instanceof Response) return guarded;
   try {
     const { rows } = await getPool().query<Row>(`DELETE FROM triplan.${table} WHERE id = $1 RETURNING *`, [id]);
     const row = rows[0];

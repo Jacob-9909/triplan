@@ -1,16 +1,17 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ChevronDown, CreditCard, Plane, Ticket, TrainFront, Wallet, type LucideIcon } from "lucide-react";
+import { ChevronDown, Plane, Ticket, TrainFront, Wallet } from "lucide-react";
 import type { RouteLeg } from "@/lib/types";
 import { usePrefs } from "@/i18n/I18nProvider";
 import { METHOD_META } from "@/features/route/meta";
+import { IcCardIcon, type AppIcon } from "@/features/ui/icons";
 import { payTotals, type Journey, type Move, type Pay, type PayKind } from "./transport";
 
 /** 교통 탭·일정 탭·여행 당일 카드가 같이 쓰는 이동 부품 (같은 정보는 어디서나 같은 모양) */
 
 export interface Tone {
-  icon: LucideIcon;
+  icon: AppIcon;
   label: string;
   /** 막대·노선 색 */
   bar: string;
@@ -22,10 +23,10 @@ export interface Tone {
 const LEG_TONE: Record<RouteLeg["method"], Pick<Tone, "bar" | "ring">> = {
   walk: { bar: "bg-primary", ring: "border-primary" },
   transit: { bar: "bg-mint", ring: "border-mint" },
-  taxi: { bar: "bg-sand", ring: "border-sand" },
+  taxi: { bar: "bg-sand-solid", ring: "border-sand-solid" },
   "rental-car": { bar: "bg-violet", ring: "border-violet" },
   bike: { bar: "bg-accent", ring: "border-accent" },
-  plane: { bar: "bg-primary-strong", ring: "border-primary-strong" },
+  plane: { bar: "bg-primary", ring: "border-primary" },
   ferry: { bar: "bg-primary", ring: "border-primary" },
 };
 
@@ -44,10 +45,10 @@ export function toneOf(m: Move): Tone {
 export const CHIP = "inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-foreground/80";
 
 /** 내는 법: 교통카드, 미리 산 티켓, 택시(카드·현금) */
-export const PAY_META: Record<PayKind, { icon: LucideIcon; label: string; bg: string }> = {
-  ic: { icon: CreditCard, label: "이코카", bg: "bg-mint" },
+export const PAY_META: Record<PayKind, { icon: AppIcon; label: string; bg: string }> = {
+  ic: { icon: IcCardIcon, label: "이코카", bg: "bg-mint" },
   ticket: { icon: Ticket, label: "e티켓", bg: "bg-violet" },
-  cash: { icon: Wallet, label: "카드·현금", bg: "bg-sand" },
+  cash: { icon: Wallet, label: "카드·현금", bg: "bg-sand-solid" },
 };
 
 /** 결제 태그: 일반 칩(회색)과 달리 테두리와 수단 색 아이콘으로 눈에 띄게 */

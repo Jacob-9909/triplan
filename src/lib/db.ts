@@ -19,6 +19,9 @@ export function getPool() {
       ssl: isLocal ? false : { rejectUnauthorized: false },
       max: 3,
     });
+    pool.on("error", (err) => {
+      console.error("pg pool idle error:", err.message);
+    });
   }
   return pool;
 }

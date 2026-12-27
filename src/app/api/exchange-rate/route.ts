@@ -41,7 +41,7 @@ function isValidDate(s: string): boolean {
 async function fetchFrankfurter(from: string, to: string, date: string) {
   const res = await fetch(
     `https://api.frankfurter.app/${date}?from=${from}&to=${to}`,
-    { cache: "no-store" },
+    { cache: "no-store", signal: AbortSignal.timeout(8000) },
   );
   if (!res.ok) throw new Error(`frankfurter ${res.status}`);
   const data = (await res.json()) as { rates?: Record<string, number> };
@@ -53,7 +53,7 @@ async function fetchFrankfurter(from: string, to: string, date: string) {
 async function fetchErApiLatest(from: string, to: string) {
   const key = process.env.EXCHANGE_RATE_API_KEY;
   const url = `https://open.er-api.com/v6/latest/${from}${key ? `?apikey=${key}` : ""}`;
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`er-api ${res.status}`);
   const data = (await res.json()) as {
     result?: string;
@@ -66,18 +66,26 @@ async function fetchErApiLatest(from: string, to: string) {
   return rate;
 }
 
+const CURRENCY_RE = /^[A-Z]{3}$/;
+
 export async function GET(request: NextRequest) {
   if (!(await canUseExternalApis(request))) return jsonError("unauthorized", 401);
   const sp = request.nextUrl.searchParams;
   const from = (sp.get("from") ?? "USD").toUpperCase();
   const to = (sp.get("to") ?? "KRW").toUpperCase();
   const date = sp.get("date");
+  if (!CURRENCY_RE.test(from) || !CURRENCY_RE.test(to)) {
+    return jsonError("invalid currency code", 400);
+  }
+  if (from === to) {
+    return Response.json({ from, to, date, rate: 1, source: "identity", stale: false });
+  }
 
   try {
     // 과거 날짜(오늘 이전)는 frankfurter 우선
     if (date && isValidDate(date)) {
       const today = new Date().toISOString().slice(0, 10);
-      if (date < today && from !== to) {
+      if (date < today) {
         try {
           const rate = await fetchFrankfurter(from, to, date);
           return Response.json({
@@ -91,9 +99,6 @@ export async function GET(request: NextRequest) {
         } catch {
           // frankfurter 미지원 통화 → 아래 최신 환율로 폴백
         }
-      }
-      if (from === to) {
-        return Response.json({ from, to, date, rate: 1, source: "identity", stale: false });
       }
     }
 

@@ -124,7 +124,11 @@ function getStyle(): Promise<LoadedStyle> {
         localize: true,
       }))
       // OpenFreeMap이 응답하지 않으면 Carto 지도로 대체
-      .catch(() => getEnrichedVoyager().then((style) => ({ style, poiLayerIds: TRIPOI_LAYER_IDS, localize: false })));
+      .catch(() => getEnrichedVoyager().then((style) => ({ style, poiLayerIds: TRIPOI_LAYER_IDS, localize: false })))
+      .catch((err) => {
+        stylePromise = null;
+        throw err;
+      });
   }
   return stylePromise;
 }
@@ -167,9 +171,11 @@ const kit: MapKit = {
 
 /** 기본 실행 모드 — 토큰 없이 maplibre + OpenFreeMap Liberty(실패 시 Carto) 스타일로 렌더링 */
 export default function TripMapLibre(props: Omit<TripMapCoreProps, "kit" | "mapStyle" | "accessToken">) {
-  const { locale } = usePrefs();
+  const { locale, t } = usePrefs();
   const dark = useDarkMode();
   const [loaded, setLoaded] = useState<LoadedStyle | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retrySeq, setRetrySeq] = useState(0);
   const mapStyle = useMemo(() => {
     if (!loaded) return undefined;
     const style = loaded.localize ? localizeLabels(loaded.style, locale) : loaded.style;
@@ -179,15 +185,46 @@ export default function TripMapLibre(props: Omit<TripMapCoreProps, "kit" | "mapS
 
   useEffect(() => {
     let alive = true;
-    getStyle().then((s) => {
-      if (alive) setLoaded(s);
-    });
+    getStyle()
+      .then((s) => {
+        if (alive) {
+          setFailed(false);
+          setLoaded(s);
+        }
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [retrySeq]);
 
-  if (!loaded || !mapStyle) return null; // 로딩 중 오버레이는 TripMapCore 상위에서 표시됨
+  const heightClass = props.heightClass ?? "h-[380px] sm:h-[440px] lg:h-[520px]";
+  if (failed) {
+    return (
+      <div className={`flex w-full flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] bg-surface-muted px-4 text-center ${heightClass}`}>
+        <p className="text-sm font-semibold text-accent">{t("지도를 불러오지 못했어요")}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setFailed(false);
+            setRetrySeq((n) => n + 1);
+          }}
+          className="btn btn-ghost px-4 text-sm"
+        >
+          {t("다시 시도")}
+        </button>
+      </div>
+    );
+  }
+  if (!loaded || !mapStyle) {
+    return (
+      <div className={`flex w-full items-center justify-center rounded-[var(--radius-card)] bg-surface-muted text-sm text-foreground/68 ${heightClass}`}>
+        <span className="animate-pulse">{t("지도를 불러오는 중…")}</span>
+      </div>
+    );
+  }
 
   return <TripMapCore {...props} kit={kit} mapStyle={mapStyle} poiLayerIds={loaded.poiLayerIds} translateLabels />;
 }

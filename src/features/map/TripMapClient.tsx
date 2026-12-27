@@ -1,42 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { Expense, MapPoint, RouteLeg } from "@/lib/types";
-import type { PointDraft } from "./AddPointDialog";
+import type { TripMapProps } from "./TripMap";
 import { useT } from "@/i18n/I18nProvider";
-
-export interface TripMapProps {
-  points: MapPoint[];
-  /** 경로선 그리기용 이동 구간 */
-  legs?: RouteLeg[];
-  /** 포인트에 연결된 지출 (팝업 정보 카드용) */
-  expenses?: Expense[];
-  selectedPointId?: string | null;
-  /** 변경되면 해당 핀으로 flyTo */
-  focusPointId?: string | null;
-  /** 지도 빈 곳 클릭 시 latlng 콜백 */
-  onMapClick?: (
-    latlng: { lat: number; lng: number },
-    poi?: { name: string; category: MapPoint["category"] }
-  ) => void;
-  onPointClick?: (id: string) => void;
-  /** 팝업의 자세히 버튼: 장소 상세(사진·링크·메모) 열기 */
-  onPointOpen?: (id: string) => void;
-  /** true면 지도 클릭으로 포인트 추가 플로우 시작 */
-  editable?: boolean;
-  /** AddPointDialog에서 저장 시 호출 (editable일 때만 동작) */
-  onPointCreate?: (draft: PointDraft) => void;
-  /** false면 핀 사이 경로선을 그리지 않는다 (위시리스트 지도) */
-  showRoute?: boolean;
-  /** false면 핀 위 순번을 숨긴다 */
-  numbered?: boolean;
-  /** 지도 높이 클래스 덮어쓰기 */
-  heightClass?: string;
-  /** 포인트가 없을 때 사용할 기본 중심 좌표 (여행 국가) */
-  defaultCenter?: { lat: number; lng: number; zoom?: number } | null;
-  /** 여행 나라 (지도 라벨 한국어 번역의 원문 언어 힌트) */
-  labelCountry?: string | null;
-}
 
 function MapLoading() {
   const t = useT();

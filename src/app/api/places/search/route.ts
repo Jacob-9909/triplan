@@ -33,6 +33,7 @@ async function searchKakao(q: string, x?: string | null, y?: string | null): Pro
   const res = await fetch(kakaoUrl, {
     headers: { Authorization: `KakaoAK ${key}` },
     cache: "no-store",
+    signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) return [];
   const data = await res.json();
@@ -51,14 +52,21 @@ async function searchKakao(q: string, x?: string | null, y?: string | null): Pro
 function groupFromOsm(osmKey?: string, osmValue?: string): string | undefined {
   const k = osmKey ?? "";
   const v = osmValue ?? "";
-  if ((k === "amenity" && ["restaurant", "cafe", "fast_food", "bar", "pub", "ice_cream", "bakery", "food_court"].includes(v)) || k === "cuisine")
-    return "FD6"; // 음식점
   if (k === "amenity" && v === "cafe") return "CE7"; // 카페
+  if ((k === "amenity" && ["restaurant", "fast_food", "bar", "pub", "ice_cream", "bakery", "food_court"].includes(v)) || k === "cuisine")
+    return "FD6"; // 음식점
   if (k === "tourism" && ["hotel", "guest_house", "hostel", "motel", "apartment"].includes(v)) return "AD5"; // 숙박
   if (k === "shop") return "SH11"; // 쇼핑
-  if (k === "tourism" && ["attraction", "viewpoint", "zoo", "theme_park", "aquarium", "gallery", "artwork", "museum"].includes(v)) return "AT4"; // 관광명소
   if (k === "historic" || k === "heritage" || (k === "tourism" && v === "museum")) return "CT1"; // 문화시설
+  if (k === "tourism" && ["attraction", "viewpoint", "zoo", "theme_park", "aquarium", "gallery", "artwork"].includes(v)) return "AT4"; // 관광명소
   if (k === "leisure" && ["park", "garden", "beach_resort", "water_park"].includes(v)) return "AT4";
+  if (
+    k === "railway" ||
+    k === "aeroway" ||
+    (k === "public_transport" && ["station", "stop_position", "platform"].includes(v)) ||
+    (k === "amenity" && ["bus_station", "ferry_terminal"].includes(v))
+  )
+    return "SW8"; // 교통
   return undefined;
 }
 
@@ -73,7 +81,7 @@ async function searchPhoton(q: string, x?: string | null, y?: string | null): Pr
     u.searchParams.set("zoom", "16");
   }
   try {
-    const res = await fetch(u, { cache: "no-store" });
+    const res = await fetch(u, { cache: "no-store", signal: AbortSignal.timeout(8000) });
     if (!res.ok) return [];
     const data = await res.json();
     return (data.features ?? [])

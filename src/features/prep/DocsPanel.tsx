@@ -13,7 +13,6 @@ import {
   ExternalLink,
   FileText,
   Hotel,
-  IdCard,
   Loader2,
   Plane,
   Plus,
@@ -24,43 +23,44 @@ import {
   Trash2,
 } from "lucide-react";
 import type { TravelDoc } from "@/lib/types";
+import { PassportIcon, type AppIcon } from "@/features/ui/icons";
 import { apiPost } from "@/lib/api";
 import { usePrefs, useT } from "@/i18n/I18nProvider";
 import { useTravelDocs } from "./useTravelDocs";
 
 export const DOC_META: Record<
   TravelDoc["type"],
-  { label: string; icon: typeof IdCard; bg: string; text: string }
+  { label: string; icon: AppIcon; bg: string; text: string }
 > = {
   passport: {
     label: "여권",
-    icon: IdCard,
-    bg: "bg-[var(--color-primary-soft)]",
-    text: "text-[var(--color-primary-strong)]",
+    icon: PassportIcon,
+    bg: "bg-primary-soft",
+    text: "text-primary-strong",
   },
   visa: {
     label: "비자",
     icon: Stamp,
-    bg: "bg-[var(--color-violet)]/15",
-    text: "text-violet-500",
+    bg: "bg-violet-soft",
+    text: "text-violet",
   },
   flight: {
     label: "항공권",
     icon: Plane,
-    bg: "bg-sky-100",
-    text: "text-sky-600",
+    bg: "bg-sky-soft",
+    text: "text-sky-strong",
   },
   hotel: {
     label: "숙소",
     icon: Hotel,
-    bg: "bg-[var(--color-accent-soft)]",
-    text: "text-[var(--color-accent)]",
+    bg: "bg-accent-soft",
+    text: "text-accent",
   },
   ticket: {
     label: "티켓",
     icon: Ticket,
-    bg: "bg-[var(--color-sand)]/20",
-    text: "text-amber-500",
+    bg: "bg-sand-soft",
+    text: "text-sand-strong",
   },
   insurance: {
     label: "보험",
@@ -71,8 +71,8 @@ export const DOC_META: Record<
   etc: {
     label: "기타",
     icon: FileText,
-    bg: "bg-slate-100",
-    text: "text-slate-600",
+    bg: "bg-surface-muted",
+    text: "text-foreground/72",
   },
 };
 
@@ -321,22 +321,21 @@ function DocCard({
   onRemove?: () => void;
 }) {
   const { t, df } = usePrefs();
-  const meta = DOC_META[doc.type];
+  const meta = DOC_META[doc.type] ?? DOC_META.etc;
   const url = safeUrl(doc.url);
   const Icon = meta.icon;
 
   let dDay: number | null = null;
   let ongoing = false;
   if (doc.starts_at) {
+    const today = new Date();
     const start = parseISO(doc.starts_at);
-    dDay = differenceInCalendarDays(start, new Date());
-    if (dDay <= 0) {
-      ongoing =
-        !doc.ends_at ||
-        isWithinInterval(new Date(), {
-          start,
-          end: parseISO(doc.ends_at),
-        });
+    dDay = differenceInCalendarDays(start, today);
+    if (!doc.ends_at) {
+      ongoing = dDay === 0;
+    } else if (dDay <= 0) {
+      const end = parseISO(doc.ends_at);
+      ongoing = end >= start && isWithinInterval(today, { start, end });
     }
   }
 
@@ -349,8 +348,7 @@ function DocCard({
       transition={{ duration: 0.22 }}
       className="group relative overflow-hidden rounded-xl bg-surface p-4 ring-1 ring-[var(--border-subtle)] transition hover:-translate-y-0.5 hover:shadow-md"
     >
-      <div className={`absolute inset-y-0 left-0 w-1 ${meta.bg}`} />
-      <div className="flex items-start gap-3 pl-1">
+      <div className="flex items-start gap-3">
         <div
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${meta.bg} ${meta.text}`}
         >
@@ -399,25 +397,26 @@ function DocCard({
             </span>
           )}
         </div>
-        <div className="flex shrink-0 flex-col gap-1.5">
+        <div className="flex shrink-0 flex-col gap-0.5">
           {url && (
             <a
               href={url}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t("{title} 링크 열기", { title: doc.title })}
-              className="text-slate-400 transition hover:text-[var(--color-primary)]"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-primary-soft hover:text-[var(--color-primary-strong)]"
             >
-              <ExternalLink size={16} />
+              <ExternalLink size={16} aria-hidden />
             </a>
           )}
           {onRemove && (
             <button
+              type="button"
               onClick={onRemove}
               aria-label={t("{title} 삭제", { title: doc.title })}
-              className="text-slate-400 transition hover:text-[var(--color-accent)]"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-accent-soft hover:text-[var(--color-accent)]"
             >
-              <Trash2 size={16} />
+              <Trash2 size={16} aria-hidden />
             </button>
           )}
         </div>

@@ -45,9 +45,14 @@ export default function ExpensesTab({
 
   if (!canEdit) {
     return (
-      <div className="space-y-4">
-        {summary}
-        {settleCard}
+      <div className="grid gap-4 lg:grid-cols-5 lg:gap-6">
+        <div className="space-y-4 lg:col-span-2">
+          {summary}
+          {settleCard}
+        </div>
+        <div className="lg:col-span-3">
+          <ExpenseList expenses={expenses} />
+        </div>
       </div>
     );
   }

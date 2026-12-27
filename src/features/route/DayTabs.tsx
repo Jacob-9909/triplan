@@ -10,6 +10,7 @@ import {
 import type { Trip } from "@/lib/types";
 import type { DayForecast } from "./weather";
 import { usePrefs } from "@/i18n/I18nProvider";
+import { WeatherIcon } from "@/features/ui/icons";
 import { Inbox, Layers } from "lucide-react";
 
 export interface DayTabsProps {
@@ -144,9 +145,11 @@ export default function DayTabs({ trip, value = null, onChange, forecast, today 
             {fc && (
               <span
                 title={fc.rain != null ? t("{label} · 비 올 확률 {rain}%", { label: t(fc.label), rain: fc.rain }) : t(fc.label)}
-                className={`mt-0.5 text-[11px] tabular-nums ${isActive ? "text-white" : "text-foreground/72"}`}
+                aria-label={`${t(fc.label)} ${fc.max}°/${fc.min}°`}
+                className={`mt-0.5 inline-flex items-center gap-1 text-[11px] tabular-nums ${isActive ? "text-white" : "text-foreground/72"}`}
               >
-                <span role="img" aria-label={t(fc.label)}>{fc.emoji}</span> {fc.max}°/{fc.min}°
+                <WeatherIcon kind={fc.kind} size={12} aria-hidden />
+                {fc.max}°/{fc.min}°
               </span>
             )}
             {areas?.[dayNumber] && (

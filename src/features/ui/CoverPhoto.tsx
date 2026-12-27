@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { getCountryBackground } from "@/data/countryBackgrounds";
 import { useT } from "@/i18n/I18nProvider";
 import { coverGradient, coverImage } from "./cover";
@@ -16,6 +19,8 @@ interface CoverPhotoProps {
   zoomOnHover?: boolean;
   /** 직접 고른 커버 사진 주소. 있으면 도시·나라 사진보다 먼저 쓴다 */
   src?: string | null;
+  /** 첫 화면 상단 대표 이미지면 true (즉시·높은 우선순위로 불러온다) */
+  priority?: boolean;
 }
 
 /**
@@ -30,19 +35,26 @@ export default function CoverPhoto({
   className = "",
   zoomOnHover = false,
   src = null,
+  priority = false,
 }: CoverPhotoProps) {
   const t = useT();
   const label = city || country || title;
-  const image = src || coverImage({ country, city, title });
+  const fallbackImage = coverImage({ country, city, title });
+  const [failedSrcs, setFailedSrcs] = useState<string[]>([]);
+  const primary = src && !failedSrcs.includes(src) ? src : null;
+  const image = primary ?? (fallbackImage && !failedSrcs.includes(fallbackImage) ? fallbackImage : null);
   return (
     <div aria-hidden className={`pointer-events-none absolute inset-0 select-none ${className}`}>
       {image ? (
-        // eslint-disable-next-line @next/next/no-img-element -- 로컬 정적 자산
+        // eslint-disable-next-line @next/next/no-img-element -- 로컬 정적 자산 또는 사용자 지정 커버
         <img
           src={image}
           alt=""
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
+          decoding="async"
           draggable={false}
+          onError={() => setFailedSrcs((prev) => (prev.includes(image) ? prev : [...prev, image]))}
           className={`h-full w-full object-cover transition-transform duration-700 ease-out ${
             zoomOnHover ? "group-hover:scale-105" : ""
           }`}

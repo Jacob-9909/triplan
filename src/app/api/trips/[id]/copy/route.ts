@@ -91,9 +91,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (oldIds.length) {
       await client.query(
         `INSERT INTO triplan.map_points
-           (id, trip_id, name, category, memo, lat, lng, day_number, visit_order, link_url, color, start_time, stay_min)
+           (id, trip_id, name, category, memo, lat, lng, day_number, visit_order, link_url, color, start_time, stay_min, opening_hours)
          SELECT m.new_id, $1, p.name, p.category, p.memo, p.lat, p.lng, p.day_number, p.visit_order,
-                p.link_url, p.color, p.start_time, p.stay_min
+                p.link_url, p.color, p.start_time, p.stay_min, p.opening_hours
            FROM unnest($2::uuid[], $3::uuid[]) AS m(old_id, new_id)
            JOIN triplan.map_points p ON p.id = m.old_id`,
         [newId, oldIds, newIds]
@@ -115,11 +115,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
        SELECT $1, label, category, false, sort_order FROM triplan.checklist_items WHERE trip_id = $2`,
       [newId, id]
     );
-    // Day 기록(날씨·기분·일기)은 그 여행의 것이라 두고, 구역 이름만
+    // Day 기록(날씨·기분·일기)은 그 여행의 것이라 두고, 구역 이름과 숙소 연결만 옮긴다
     await client.query(
-      `INSERT INTO triplan.trip_days (trip_id, day_number, area)
-       SELECT $1, day_number, area FROM triplan.trip_days WHERE trip_id = $2 AND area IS NOT NULL`,
-      [newId, id]
+      `INSERT INTO triplan.trip_days (trip_id, day_number, area, stay_point_id)
+       SELECT $1, d.day_number, d.area, m.new_id
+         FROM triplan.trip_days d
+         LEFT JOIN unnest($2::uuid[], $3::uuid[]) AS m(old_id, new_id) ON m.old_id = d.stay_point_id
+        WHERE d.trip_id = $4 AND (d.area IS NOT NULL OR m.new_id IS NOT NULL)`,
+      [newId, oldIds, newIds, id]
     );
     // 하위 행 트리거가 올린 rev 까지 담아 돌려준다
     const { rows: done } = await client.query<Row>("SELECT * FROM triplan.trips WHERE id = $1", [newId]);

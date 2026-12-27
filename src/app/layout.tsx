@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Providers from "./providers";
 import { getCurrency, getLocale, getT, getTheme } from "@/i18n/server";
+import { siteOrigin } from "@/lib/og/logic";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,7 +17,9 @@ const geistMono = Geist_Mono({
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
+  const origin = siteOrigin({ siteUrl: process.env.SITE_URL }) ?? "https://triplan-beryl.vercel.app";
   return {
+    metadataBase: new URL(origin),
     title: t("Triplan — 가고 싶은 곳부터 함께 짜는 여행까지"),
     description: t(
       "가고 싶은 곳을 모아 두고, 지도·일정·가계부·준비물로 여행을 계획하고, 링크 하나로 동행자와 함께 편집하는 여행 플래너"

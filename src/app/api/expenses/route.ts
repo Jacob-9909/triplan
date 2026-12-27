@@ -14,6 +14,15 @@ export async function POST(request: Request) {
     }
     const bad = invalidPointField(b);
     if (bad) return jsonError(bad, 400);
+    const amountLocal = Number(b.amount_local);
+    const exchangeRate = Number(b.exchange_rate_krw);
+    const amountKrw = Number(b.amount_krw);
+    if (!Number.isFinite(amountLocal) || amountLocal <= 0) return jsonError("amount_local must be positive", 400);
+    if (!Number.isFinite(exchangeRate) || exchangeRate < 0) return jsonError("invalid exchange_rate_krw", 400);
+    if (!Number.isFinite(amountKrw) || amountKrw < 0) return jsonError("invalid amount_krw", 400);
+    if (b.day_number != null && !(Number.isInteger(b.day_number) && b.day_number >= 1 && b.day_number <= 365)) {
+      return jsonError("day_number must be 1-365", 400);
+    }
     const denied = await requireEditBody(request, b.trip_id);
     if (denied) return denied;
     if (b.point_id && !(await pointsBelongTo(b.trip_id, [b.point_id]))) {
@@ -29,10 +38,10 @@ export async function POST(request: Request) {
         b.day_number ?? null,
         b.category,
         b.title,
-        Number(b.amount_local),
+        amountLocal,
         b.currency_code,
-        Number(b.exchange_rate_krw),
-        Math.round(Number(b.amount_krw)),
+        exchangeRate,
+        Math.round(amountKrw),
         b.spent_at ?? null,
         b.paid_by ?? null,
         b.split_with ?? null,

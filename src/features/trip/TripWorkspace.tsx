@@ -269,7 +269,7 @@ export default function TripWorkspace({
             {tab === "expenses" && (
               <ExpensesTab
                 tripId={tripId}
-                day={day}
+                day={day > 0 ? day : 1}
                 canEdit={canEdit}
                 trip={trip}
                 onPatchTrip={(patch) => void patchTrip(patch).catch(() => {})}

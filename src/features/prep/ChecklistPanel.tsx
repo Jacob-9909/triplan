@@ -4,15 +4,14 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
-  IdCard,
   Luggage,
   Plus,
   Shirt,
   Plug,
-  Pill,
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { BackpackIcon, PassportIcon, ToiletriesIcon, type AppIcon } from "@/features/ui/icons";
 import { useT } from "@/i18n/I18nProvider";
 import { useChecklist } from "./useChecklist";
 import {
@@ -21,12 +20,12 @@ import {
   type ChecklistCategory,
 } from "./checklistTemplates";
 
-const CATEGORY_ICON: Record<ChecklistCategory, typeof IdCard> = {
-  docs: IdCard,
+const CATEGORY_ICON: Record<ChecklistCategory, AppIcon> = {
+  docs: PassportIcon,
   electronics: Plug,
   clothes: Shirt,
-  toiletries: Sparkles,
-  etc: Pill,
+  toiletries: ToiletriesIcon,
+  etc: BackpackIcon,
 };
 
 function CircularProgress({ value, total }: { value: number; total: number }) {
@@ -344,9 +343,11 @@ export default function ChecklistPanel({
                   </motion.span>
                 </motion.button>
 
-                <span
-                  className="relative flex-1 cursor-pointer select-none text-sm"
+                <button
+                  type="button"
+                  disabled={readOnly}
                   onClick={() => void toggleItem(item.id)}
+                  className="relative flex-1 text-left text-sm disabled:cursor-default"
                 >
                   <span className={item.is_checked ? "text-slate-500" : ""}>
                     {tr(item.label)}
@@ -361,15 +362,16 @@ export default function ChecklistPanel({
                     }}
                     transition={{ duration: 0.25, ease: "easeOut" }}
                   />
-                </span>
+                </button>
 
                 {!readOnly && (
                   <button
+                    type="button"
                     onClick={() => void removeItem(item.id)}
                     aria-label={tr("{title} 삭제", { title: tr(item.label) })}
-                    className="text-slate-400 transition hover:text-[var(--color-accent)] md:opacity-0 md:group-hover:opacity-100"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-accent-soft hover:text-[var(--color-accent)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={16} aria-hidden />
                   </button>
                 )}
               </motion.li>

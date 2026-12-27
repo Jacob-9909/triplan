@@ -440,7 +440,6 @@ function Stop({
           className={`group min-w-0 flex-1 rounded-2xl border bg-surface transition ${
             isDragging ? "border-primary shadow-lift" : "border-border-subtle hover:border-primary/50"
           }`}
-          style={{ borderLeft: `4px solid ${color}` }}
         >
           <div className="flex items-center gap-1 pr-1">
             <button type="button" onClick={onFocus} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-2.5 text-left">

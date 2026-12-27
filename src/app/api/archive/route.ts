@@ -14,7 +14,7 @@ export async function GET() {
     const past = `
       WITH t AS (
         SELECT * FROM triplan.trips t
-         WHERE coalesce(t.end_date, t.start_date) < current_date
+         WHERE coalesce(t.end_date, t.start_date) < (now() AT TIME ZONE 'Asia/Seoul')::date
            AND ($1::uuid IS NULL OR t.owner_id = $1
                 OR EXISTS (SELECT 1 FROM triplan.trip_members tm WHERE tm.trip_id = t.id AND tm.member_id = $1))
       )`;

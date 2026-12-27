@@ -43,7 +43,7 @@ export default function LoginForm() {
     <main className="grid min-h-dvh md:grid-cols-[1.1fr_1fr]">
       {/* 사진 */}
       <div className="relative h-56 overflow-hidden md:h-auto">
-        <CoverPhoto country="스위스" city="인터라켄" /> {/* i18n-ignore: 사진 조회 키 */}
+        <CoverPhoto country="스위스" city="인터라켄" priority /> {/* i18n-ignore: 사진 조회 키 */}
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:p-10">
           <Link href="/" aria-label={t("Triplan 소개로")} className="inline-block rounded-xl">
             <Logo tone="light" />

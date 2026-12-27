@@ -208,7 +208,7 @@ function NextTripHero({ trip }: { trip: Trip }) {
         href={`/trips/${trip.id}`}
         className="group relative block h-72 overflow-hidden rounded-[1.75rem] bg-slate-300 shadow-lift md:h-96"
       >
-        <CoverPhoto country={trip.country} continent={trip.continent} city={trip.region} title={trip.title} src={coverUrl(trip.cover_image_url)} zoomOnHover />
+        <CoverPhoto country={trip.country} continent={trip.continent} city={trip.region} title={trip.title} src={coverUrl(trip.cover_image_url)} zoomOnHover priority />
         <div className="absolute inset-0 bg-gradient-to-r from-slate-950/55 via-slate-950/15 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-between p-6 text-white md:p-9">
           <div className="flex items-center gap-2 text-sm font-semibold text-white/85">

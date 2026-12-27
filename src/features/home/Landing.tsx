@@ -49,7 +49,7 @@ export default function Landing({ sampleHref = null }: { sampleHref?: string | n
       </header>
 
       <section className="l-hero">
-        <CoverPhoto country={hero.country} city={hero.city} scrim={false} />
+        <CoverPhoto country={hero.country} city={hero.city} scrim={false} priority />
         <div className="l-hero__scrim" aria-hidden />
         <div className="l-container l-hero__inner">
           <div className="l-hero__copy">

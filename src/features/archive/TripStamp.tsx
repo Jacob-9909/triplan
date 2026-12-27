@@ -6,6 +6,16 @@ import { stayLabel } from "@/features/ui/dates";
 import { usePrefs } from "@/i18n/I18nProvider";
 import { stampLook } from "./stamp";
 
+/** 화면 도장 잉크: 다크 카드에서도 잘 보이도록 light-dark() 로 짝을 둔다 (PNG 회고 카드는 stamp.ts INKS 그대로) */
+const DARK_INK: Record<string, string> = {
+  "#cc4126": "#f3836b",
+  "#0d6b63": "#4dd4c2",
+  "#2f5d8a": "#7cb4e8",
+  "#6d5bd0": "#b3a6f7",
+  "#a16207": "#f0b956",
+  "#c2417a": "#f07eb0",
+};
+
 type StampTrip = Pick<Trip, "id" | "title" | "country" | "region" | "start_date" | "end_date">;
 
 /** 다녀온 여행의 여권 도장 (SVG). 모양·색·기울기는 여행 id 로 정해진다 */
@@ -13,7 +23,8 @@ export default function TripStamp({ trip, className = "" }: { trip: StampTrip; c
   const { t, locale } = usePrefs();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const name = (s: string | null) => s && t(s);
-  const { seed: h, ink, round, tilt } = stampLook(trip.id);
+  const { seed: h, ink: baseInk, round, tilt } = stampLook(trip.id);
+  const ink = `light-dark(${baseInk}, ${DARK_INK[baseInk] ?? baseInk})`;
   const place = name(trip.region) || name(trip.country) || trip.title;
   const top = (name(trip.country) || trip.title).toUpperCase();
   const date = trip.start_date ? format(parseISO(trip.start_date), "yyyy.MM.dd") : "";
@@ -37,7 +48,7 @@ export default function TripStamp({ trip, className = "" }: { trip: StampTrip; c
         <path id={`top-${uid}`} d="M 34 100 A 66 66 0 0 1 166 100" />
         <path id={`bottom-${uid}`} d="M 30 100 A 70 70 0 0 0 170 100" />
       </defs>
-      <g filter={`url(#ink-${uid})`} fill={ink} stroke={ink} opacity={0.88}>
+      <g filter={`url(#ink-${uid})`} style={{ fill: ink, stroke: ink }} opacity={0.88}>
         {round ? (
           <>
             <circle cx="100" cy="100" r="92" fill="none" strokeWidth="5" />

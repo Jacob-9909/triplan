@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { ApiError, apiGet, tokenQuery } from "@/lib/api";
 
 /**
@@ -247,8 +247,9 @@ export function useTripChanges(tripId: string, tables: readonly ChangeTable[], o
 
 /** 연결 상태 (화면 표시용) */
 export function useSyncStatus(tripId: string): SyncStatus {
-  return useSyncExternalStore(
-    (notify) => {
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!tripId) return () => {};
       const ch = acquire(tripId);
       ch.statusListeners.add(notify);
       return () => {
@@ -256,15 +257,20 @@ export function useSyncStatus(tripId: string): SyncStatus {
         release(tripId);
       };
     },
-    () => channels.get(tripId)?.ch.status ?? "connecting",
+    [tripId]
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => (tripId ? (channels.get(tripId)?.ch.status ?? "connecting") : "connecting"),
     () => "connecting"
   );
 }
 
 /** 나 말고 지금 이 여행을 열어 둔 사람 (실시간 연결일 때만 알 수 있다) */
 export function usePresence(tripId: string): Viewer[] {
-  return useSyncExternalStore(
-    (notify) => {
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!tripId) return () => {};
       const ch = acquire(tripId);
       ch.presenceListeners.add(notify);
       return () => {
@@ -272,7 +278,11 @@ export function usePresence(tripId: string): Viewer[] {
         release(tripId);
       };
     },
-    () => channels.get(tripId)?.ch.viewers ?? NO_VIEWERS,
+    [tripId]
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => (tripId ? (channels.get(tripId)?.ch.viewers ?? NO_VIEWERS) : NO_VIEWERS),
     () => NO_VIEWERS
   );
 }

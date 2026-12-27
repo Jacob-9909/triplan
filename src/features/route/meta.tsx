@@ -1,4 +1,4 @@
-import { Bike, Bus, CarFront, Footprints, MapPin, Plane, Ship, type LucideIcon } from "lucide-react";
+import { Bike, Bus, CarFront, CarTaxiFront, Footprints, MapPin, Plane, Ship, type LucideIcon } from "lucide-react";
 import type { MapPoint, RouteLeg } from "@/lib/types";
 import { CATEGORIES } from "@/features/map/pointStyle";
 
@@ -38,9 +38,9 @@ export const METHOD_META: Record<LegMethod, MethodMeta> = {
     activeClass: "border-mint bg-mint text-white",
   },
   taxi: {
-    icon: CarFront,
+    icon: CarTaxiFront,
     label: "택시",
-    activeClass: "border-sand bg-sand text-white",
+    activeClass: "border-sand-solid bg-sand-solid text-white",
   },
   "rental-car": {
     icon: CarFront,
@@ -55,7 +55,7 @@ export const METHOD_META: Record<LegMethod, MethodMeta> = {
   plane: {
     icon: Plane,
     label: "비행기",
-    activeClass: "border-primary-strong bg-primary-strong text-white",
+    activeClass: "border-primary bg-primary text-white",
   },
   ferry: {
     icon: Ship,

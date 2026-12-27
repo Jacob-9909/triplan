@@ -15,7 +15,7 @@ const W = RECAP_SIZE.width;
 const PAD = 64;
 const BAND = 450;
 
-type RecapTrip = Pick<Trip, "id" | "title" | "continent" | "country" | "region" | "start_date" | "end_date">;
+type RecapTrip = Pick<Trip, "id" | "title" | "continent" | "country" | "region" | "start_date" | "end_date" | "cover_image_url">;
 
 export type RecapData = NonNullable<Awaited<ReturnType<typeof loadRecap>>>;
 

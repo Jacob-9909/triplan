@@ -22,6 +22,14 @@ const en: Record<string, string> = {
   "{m}분": "{m} min",
   "{h}시간 {m}분": "{h} h {m} min",
   "{h}시간": "{h} h",
+
+  // 오류 화면·서버 오류
+  "화면을 불러오다 문제가 생겼어요": "Something went wrong loading this screen",
+  "잠시 뒤 다시 시도하거나 처음으로 돌아가 주세요.": "Please try again in a moment or head back home.",
+  "다시 시도": "Try again",
+  "댓글 불러오기에 실패했어요.": "Couldn't load comments.",
+  "좋아요 불러오기에 실패했어요.": "Couldn't load votes.",
+  "지도를 불러오지 못했어요": "Couldn't load the map",
 };
 
 export default en;

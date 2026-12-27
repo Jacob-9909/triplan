@@ -64,7 +64,9 @@ export function Toaster() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ type: "spring", damping: 28, stiffness: 380 }}
-            className={`pointer-events-auto flex max-w-md items-center gap-3 rounded-full py-2 pl-4 pr-2 text-sm font-semibold shadow-lift ${
+            className={`pointer-events-auto flex max-w-md items-center gap-3 rounded-full py-2 text-sm font-semibold shadow-lift ${
+              item.action ? "pl-4 pr-2" : "px-4"
+            } ${
               item.tone === "error" ? "bg-accent text-white" : "bg-slate-900 text-white"
             }`}
           >

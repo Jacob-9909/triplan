@@ -24,6 +24,11 @@ export async function POST(request: Request) {
     if (denied) return denied;
     const bad = invalidPointField(b);
     if (bad) return jsonError(bad, 400);
+    const lat = Number(b.lat);
+    const lng = Number(b.lng);
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      return jsonError("invalid coordinates", 400);
+    }
     const { rows } = await getPool().query<Row>(
       `INSERT INTO triplan.map_points
          (trip_id, name, category, memo, lat, lng, day_number, visit_order, color, start_time, stay_min)
@@ -33,8 +38,8 @@ export async function POST(request: Request) {
         b.name.trim(),
         b.category ?? "attraction",
         b.memo ?? null,
-        Number(b.lat),
-        Number(b.lng),
+        lat,
+        lng,
         b.day_number ?? null,
         b.visit_order ?? null,
         b.color ?? null,

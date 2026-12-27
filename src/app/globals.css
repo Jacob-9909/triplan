@@ -20,6 +20,7 @@
 
   /* Primary: 석양 코랄 (버튼·활성 상태). 흰 글씨 바탕이라 다크에서도 같은 색 */
   --color-primary: #cc4126;
+  --color-primary-hover: light-dark(#a8331c, #b53820);
   --color-primary-soft: light-dark(#fce9e3, #3b2420);
   /* 글씨로 쓰는 진한 코랄: 다크에서는 밝게 */
   --color-primary-strong: light-dark(#a8331c, #f39b82);
@@ -32,7 +33,13 @@
   --color-mint: light-dark(#0d6b63, #34a597);
   --color-teal-soft: light-dark(#e3f1ee, #16302f);
   --color-sand: #e9a23b;
+  --color-sand-solid: #a16207;
+  --color-sand-soft: light-dark(#fef3dd, #3a2d14);
+  --color-sand-strong: light-dark(#925806, #f5c16c);
+  --color-sky-soft: light-dark(#e3f1fc, #162e45);
+  --color-sky-strong: light-dark(#1d5c8c, #7cc4fa);
   --color-violet: light-dark(#6d5bd0, #a497f2);
+  --color-violet-soft: light-dark(#efecfc, #2a2448);
 
   --border: light-dark(#e8dfd2, #2b3a54);
   --border-subtle: var(--border);
@@ -75,6 +82,7 @@
   --color-ink: var(--ink);
   --color-on-ink: var(--on-ink);
   --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
   --color-primary-soft: var(--color-primary-soft);
   --color-primary-strong: var(--color-primary-strong);
   --color-accent: var(--color-accent);
@@ -82,7 +90,13 @@
   --color-mint: var(--color-mint);
   --color-teal-soft: var(--color-teal-soft);
   --color-sand: var(--color-sand);
+  --color-sand-solid: var(--color-sand-solid);
+  --color-sand-soft: var(--color-sand-soft);
+  --color-sand-strong: var(--color-sand-strong);
+  --color-sky-soft: var(--color-sky-soft);
+  --color-sky-strong: var(--color-sky-strong);
   --color-violet: var(--color-violet);
+  --color-violet-soft: var(--color-violet-soft);
   --color-border-subtle: var(--border);
   --shadow-card: var(--shadow-card);
   --shadow-lift: var(--shadow-lift);
@@ -190,7 +204,7 @@ body {
   box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--color-primary) 75%, transparent);
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-strong);
+  background: var(--color-primary-hover);
 }
 .btn-ghost {
   background: var(--surface);
@@ -317,12 +331,12 @@ body {
 
 /* 지도 위 핀이 떨어지는 효과 */
 .pin-drop {
-  animation: pin-drop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: pin-drop 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @keyframes pin-drop {
   from {
     opacity: 0;
-    transform: translateY(-18px) scale(0.8);
+    transform: translateY(-14px) scale(0.92);
   }
   to {
     opacity: 1;
@@ -331,13 +345,14 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
+  }
+  .fade-up,
+  .pin-drop,
+  .skeleton,
+  .animate-pulse {
+    animation: none !important;
   }
 }
 

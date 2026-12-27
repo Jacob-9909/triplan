@@ -328,14 +328,21 @@ export default function TripMapCore({
             <div className="w-[248px]">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5">
-                  {numbered && (
-                    <span
-                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white"
-                      style={{ backgroundColor: pointColor(popupPoint) }}
-                    >
-                      {sortedPoints.findIndex((p) => p.id === popupPoint.id) + 1}
-                    </span>
-                  )}
+                  {(() => {
+                    const popupLabel =
+                      pinLabels && popupPoint.id in pinLabels
+                        ? pinLabels[popupPoint.id]
+                        : sortedPoints.findIndex((p) => p.id === popupPoint.id) + 1;
+                    if (!numbered || popupLabel == null) return null;
+                    return (
+                      <span
+                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                        style={{ backgroundColor: pinColors?.[popupPoint.id] ?? pointColor(popupPoint) }}
+                      >
+                        {popupLabel}
+                      </span>
+                    );
+                  })()}
                   <p className="truncate text-sm font-bold leading-snug">{popupPoint.name}</p>
                 </div>
                 <button

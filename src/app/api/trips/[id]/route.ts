@@ -70,6 +70,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
        RETURNING t.*, (SELECT username FROM triplan.members WHERE id = t.owner_id) AS owner_username`,
       vals
     );
+    if (!rows[0]) return jsonError("not found", 404);
     // 바꾼 항목만 기록 (동행자 이름 목록처럼 자잘한 건 빼고)
     const fields = allowed.filter((k) => b?.[k] !== undefined && k !== "travelers");
     if (fields.length) await logActivity(request, id, "trip.edit", String(rows[0].title), { fields });

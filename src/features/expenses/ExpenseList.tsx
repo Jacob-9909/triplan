@@ -11,8 +11,8 @@ import { categoryMeta } from "./categories";
 
 interface ExpenseListProps {
   expenses: Expense[];
-  onEdit: (expense: Expense) => void;
-  onDelete: (expense: Expense) => void;
+  onEdit?: (expense: Expense) => void;
+  onDelete?: (expense: Expense) => void;
 }
 
 function dateKey(e: Expense): string {
@@ -88,20 +88,24 @@ export default function ExpenseList({ expenses, onEdit, onDelete }: ExpenseListP
                           ` · 1${e.currency_code} = ₩${e.exchange_rate_krw.toLocaleString(intl, { maximumFractionDigits: 2 })}`}
                       </p>
                     </div>
-                    <button
-                      onClick={() => onEdit(e)}
-                      aria-label={t("{title} 수정", { title: e.title })}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground/68 transition hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary-strong)]"
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      onClick={() => onDelete(e)}
-                      aria-label={t("{title} 삭제", { title: e.title })}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground/68 transition hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-accent)]"
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    {onEdit && (
+                      <button
+                        onClick={() => onEdit(e)}
+                        aria-label={t("{title} 수정", { title: e.title })}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground/68 transition hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary-strong)]"
+                      >
+                        <Pencil size={15} />
+                      </button>
+                    )}
+                    {onDelete && (
+                      <button
+                        onClick={() => onDelete(e)}
+                        aria-label={t("{title} 삭제", { title: e.title })}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground/68 transition hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-accent)]"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
                   </motion.li>
                 );
               })}

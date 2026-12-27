@@ -30,8 +30,11 @@ export interface PickedPlace {
 function categoryFromKakao(code?: string): MapPoint["category"] {
   switch (code) {
     case "FD6": // 음식점
-    case "CE7": // 카페
       return "food";
+    case "CE7": // 카페
+      return "cafe";
+    case "SW8": // 지하철역·교통
+      return "transport";
     case "AT4": // 관광명소
       return "attraction";
     case "AD5": // 숙박

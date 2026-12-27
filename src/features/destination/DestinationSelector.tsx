@@ -65,8 +65,24 @@ export default function DestinationSelector({ onComplete }: DestinationSelectorP
   }
 
   const breadcrumb = [
-    continent && { label: t(continent.name), onClick: () => back() },
-    country && step === "city" && { label: t(country.name), onClick: () => back() },
+    continent && {
+      label: t(continent.name),
+      onClick: () => {
+        setQuery("");
+        setContinent(null);
+        setCountry(null);
+        setStep("continent");
+      },
+    },
+    country &&
+      step === "city" && {
+        label: t(country.name),
+        onClick: () => {
+          setQuery("");
+          setCountry(null);
+          setStep("country");
+        },
+      },
   ].filter(Boolean) as { label: string; onClick: () => void }[];
 
   return (
