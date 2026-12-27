@@ -201,7 +201,7 @@ function ImportForm({ trip, onClose }: { trip: Trip | null; onClose: () => void 
           data: trimmed,
           trip_id: trip?.id ?? null,
           dry_run: true,
-          apply_trip_meta: applyMeta,
+          apply_trip_meta: true,
         }),
       });
       // 공유 링크 편집 토큰은 apiPost 와 동일한 쿠키/헤더 대신 response 그대로 파싱해야 errors 배열을 읽을 수 있다

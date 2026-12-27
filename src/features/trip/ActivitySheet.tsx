@@ -65,6 +65,7 @@ const FIELD_LABELS: Record<string, string> = {
   base_currency: "현지 통화",
   cover_image_url: "커버 사진",
   is_demo: "체험 공개",
+  json_import: "JSON 일괄 수정",
 };
 
 function describe(a: Activity, t: T, money: (krw: number) => string) {

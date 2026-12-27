@@ -376,6 +376,7 @@ const en: Record<string, string> = {
   "날짜 비우기": "Clear dates",
   "저장하기": "Save",
   "JSON · AI로 전체 수정": "Bulk edit with JSON · AI",
+  "JSON 일괄 수정": "JSON bulk edit",
   "JSON · AI로 만들기": "Create with JSON · AI",
   "JSON 일정 내려받기": "Download itinerary JSON",
   "JSON 파일을 내려받지 못했어요.": "Couldn't download the JSON file.",
