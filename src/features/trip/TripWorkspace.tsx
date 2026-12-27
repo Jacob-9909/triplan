@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Banknote, CalendarPlus, Copy, ImageIcon, Luggage, LogOut, Map as MapIcon, MapPin, NotebookPen, Plane, Printer, Lock, TrainFront } from "lucide-react";
+import { Banknote, CalendarPlus, Copy, Download, FileJson, ImageIcon, Luggage, LogOut, Map as MapIcon, MapPin, NotebookPen, PencilLine, Plane, Printer, Lock, TrainFront } from "lucide-react";
 import type { Access } from "@/lib/types";
-import { apiDelete, apiPatch, setTripToken } from "@/lib/api";
+import { apiDelete, apiGet, apiPatch, setTripToken } from "@/lib/api";
 import { useTripData } from "./useTripData";
 import { usePointActions } from "./usePointActions";
 import PlanTab from "./PlanTab";
@@ -18,6 +18,8 @@ import PrintItinerary from "./PrintItinerary";
 import SharePanel from "./SharePanel";
 import CalendarLinks from "./CalendarLinks";
 import CopyTripDialog from "./CopyTripDialog";
+import EditTripDialog from "./EditTripDialog";
+import ImportDialog from "./ImportDialog";
 import { buildKml, fileName } from "./exportFiles";
 import { planDays } from "./itinerary";
 import { useTripDays } from "./useTripDays";
@@ -90,6 +92,8 @@ export default function TripWorkspace({
   const [coverOpen, setCoverOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
+  const [editTripOpen, setEditTripOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   /** 예산·동행자·커버 등 여행 정보: 화면은 바로 바꾸고 저장 실패하면 되돌린다 */
   async function patchTrip(patch: Partial<Trip>) {
@@ -173,7 +177,25 @@ export default function TripWorkspace({
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  async function downloadJson() {
+    if (!trip) return;
+    try {
+      const data = await apiGet<unknown>(`/api/trips/${tripId}/export`);
+      const url = URL.createObjectURL(new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: "application/json; charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName(trip.title, "json");
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      toast({ message: t("JSON 파일을 내려받지 못했어요."), tone: "error" });
+    }
+  }
   const menu: HeaderMenuItem[] = [
+    ...(canEdit ? [{ key: "edit-trip", label: t("여행 정보 수정"), icon: PencilLine, onClick: () => setEditTripOpen(true) }] : []),
+    ...(canEdit
+      ? [{ key: "import-json", label: t("JSON · AI로 전체 수정"), icon: FileJson, onClick: () => setImportOpen(true) }]
+      : [{ key: "export-json", label: t("JSON 일정 내려받기"), icon: Download, onClick: () => void downloadJson() }]),
     { key: "print", label: t("일정표 인쇄·PDF"), icon: Printer, onClick: () => window.print() },
     ...(calendarToken ? [{ key: "calendar", label: t("캘린더에 추가"), icon: CalendarPlus, onClick: () => setCalendarOpen(true) }] : []),
     ...(points.length ? [{ key: "kml", label: t("지도 파일 받기 (.kml)"), icon: MapIcon, onClick: downloadKml }] : []),
@@ -308,6 +330,15 @@ export default function TripWorkspace({
         {calendarToken && <CalendarLinks viewToken={calendarToken} />}
       </Sheet>
       {(inApp || canCopy) && <CopyTripDialog trip={trip} open={copyOpen} onClose={() => setCopyOpen(false)} />}
+      {canEdit && (
+        <EditTripDialog
+          trip={trip}
+          open={editTripOpen}
+          onClose={() => setEditTripOpen(false)}
+          onSave={patchTrip}
+        />
+      )}
+      {canEdit && <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} trip={trip} />}
       {canEdit && (
         <CoverPicker
           trip={trip}

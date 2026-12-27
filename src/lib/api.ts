@@ -10,6 +10,10 @@ export function setTripToken(token: string | null) {
   tripToken = token;
 }
 
+export function getTripToken() {
+  return tripToken;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
