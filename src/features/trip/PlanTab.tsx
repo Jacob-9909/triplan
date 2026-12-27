@@ -262,6 +262,54 @@ export default function PlanTab({
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
   /** 펼친 구간: 지도에 다른 이동수단 경로를 흐리게 보여 준다 */
   const [selectedLegId, setSelectedLegId] = useState<string | null>(null);
+
+  function handleDayChange(nextDay: number) {
+    setSelectedPointId(null);
+    setSelectedLegId(null);
+    setHoveredDay(null);
+    setFocusedDay(null);
+    onDayChange(nextDay);
+  }
+
+  /** 개별 Day 보기 포커스: 구간을 펼쳤거나 목적지를 고르면 이전 목적지→해당 목적지 경로만 선명하게 비춘다 */
+  const dayFocus = useMemo(() => {
+    if (inOverview || inBin) return null;
+    const byId = new Map(mapPoints.map((p) => [p.id, p]));
+    if (selectedLegId) {
+      const leg = routeLegs.find((l) => l.id === selectedLegId);
+      if (!leg) return null;
+      return {
+        leg,
+        focusLegId: leg.id,
+        highlightLegIds: new Set([leg.id]),
+        highlightPointIds: new Set([leg.from_point_id, leg.to_point_id]),
+        from: byId.get(leg.from_point_id) ?? null,
+        to: byId.get(leg.to_point_id) ?? null,
+      };
+    }
+    if (selectedPointId && byId.has(selectedPointId)) {
+      const incoming = routeLegs.find((l) => l.to_point_id === selectedPointId) ?? null;
+      if (incoming) {
+        return {
+          leg: incoming,
+          focusLegId: incoming.id,
+          highlightLegIds: new Set([incoming.id]),
+          highlightPointIds: new Set([incoming.from_point_id, incoming.to_point_id]),
+          from: byId.get(incoming.from_point_id) ?? null,
+          to: byId.get(incoming.to_point_id) ?? null,
+        };
+      }
+      return {
+        leg: null,
+        focusLegId: null,
+        highlightLegIds: new Set<string>(),
+        highlightPointIds: new Set([selectedPointId]),
+        from: null,
+        to: byId.get(selectedPointId) ?? null,
+      };
+    }
+    return null;
+  }, [inOverview, inBin, mapPoints, routeLegs, selectedLegId, selectedPointId]);
   const [pendingLatLng, setPendingLatLng] = useState<{ lat: number; lng: number } | null>(null);
   /** 지도 POI 라벨이나 검색 결과로 미리 채울 장소 정보 */
   const [poiPrefill, setPoiPrefill] = useState<{ name: string; category: MapPoint["category"] } | null>(null);
@@ -429,7 +477,7 @@ export default function PlanTab({
       <DayTabs
         trip={trip}
         value={day}
-        onChange={onDayChange}
+        onChange={handleDayChange}
         forecast={forecast}
         today={todayDay}
         bin={canEdit || binCount > 0 ? binCount : undefined}
@@ -479,8 +527,9 @@ export default function PlanTab({
                 pinColors={overviewMap?.colors ?? grouping.pinColors}
                 pinLabels={pinLabels}
                 legColors={overviewMap?.legColors}
-                highlightLegIds={overviewMap?.highlightLegIds}
-                highlightPointIds={overviewMap?.highlightPointIds}
+                highlightLegIds={overviewMap?.highlightLegIds ?? dayFocus?.highlightLegIds ?? null}
+                highlightPointIds={overviewMap?.highlightPointIds ?? dayFocus?.highlightPointIds ?? null}
+                focusLegId={dayFocus?.focusLegId ?? null}
                 expenses={expenses}
                 defaultCenter={center}
                 labelCountry={trip.country}
@@ -494,13 +543,37 @@ export default function PlanTab({
                       }
                     : undefined
                 }
-                onPointClick={(id: string) => setSelectedPointId(id)}
+                onPointClick={(id: string) => {
+                  setSelectedLegId(null);
+                  setSelectedPointId((cur) => (cur === id ? null : id));
+                }}
+                onPopupClose={() => {
+                  setSelectedPointId(null);
+                  setSelectedLegId(null);
+                }}
                 onPointOpen={(id: string) => setDetailId(id)}
                 editable={canEdit && !inOverview}
                 heightClass={heightClass}
               />
             )}
           </MapPane>
+          {!inOverview && !inBin && dayFocus && (
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-1.5 text-xs">
+              <span className="min-w-0 truncate font-semibold text-foreground">
+                {dayFocus.from && dayFocus.to ? `${dayFocus.from.name} → ${dayFocus.to.name}` : dayFocus.to?.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPointId(null);
+                  setSelectedLegId(null);
+                }}
+                className="shrink-0 rounded-full px-2.5 py-1 font-semibold text-primary-strong transition hover:bg-primary-soft"
+              >
+                {t("전체 경로 보기")}
+              </button>
+            </div>
+          )}
           {inOverview && plan.length > 1 && (
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
               <div role="group" aria-label={t("표시할 Day 선택")} className="flex flex-wrap items-center gap-1.5">
@@ -571,7 +644,7 @@ export default function PlanTab({
                 });
                 setFocusedDay((cur) => (cur === d ? null : d));
               }}
-              onPickDay={onDayChange}
+              onPickDay={handleDayChange}
               onOpen={(p) => {
                 setDetailId(p.id);
                 setSelectedPointId(p.id);
@@ -615,14 +688,14 @@ export default function PlanTab({
               legs={dayLegs}
               bin={inBin}
               date={date}
+              selectedPointId={selectedPointId}
               onOpen={(p) => {
                 setDetailId(p.id);
                 setSelectedPointId(p.id);
               }}
               onFocus={(p) => {
-                // 옆(휴대폰은 위) 지도를 그 장소로 옮긴다. 같은 곳을 다시 눌러도 옮겨 가게 한 번 비웠다가 고른다
-                setSelectedPointId(null);
-                requestAnimationFrame(() => setSelectedPointId(p.id));
+                setSelectedLegId(null);
+                setSelectedPointId((cur) => (cur === p.id ? null : p.id));
               }}
               onReorder={canEdit ? (ids) => void actions.reorder(ids, inBin) : undefined}
               onDelete={canEdit ? actions.removePoint : undefined}
@@ -634,7 +707,10 @@ export default function PlanTab({
                   options={routes.options.filter((o) => o.leg_id === leg.id)}
                   status={routes.status}
                   open={selectedLegId === leg.id}
-                  onToggle={() => setSelectedLegId((cur) => (cur === leg.id ? null : leg.id))}
+                  onToggle={() => {
+                    setSelectedPointId(null);
+                    setSelectedLegId((cur) => (cur === leg.id ? null : leg.id));
+                  }}
                   onChoose={canEdit ? (m) => routes.choose(leg.id, m) : undefined}
                   onEdit={canEdit ? () => setLegEditId(leg.id) : undefined}
                 />

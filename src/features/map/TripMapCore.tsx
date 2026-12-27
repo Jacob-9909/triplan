@@ -34,6 +34,10 @@ export interface TripMapCoreProps {
   highlightLegIds?: ReadonlySet<string> | null;
   /** 강조할 핀 id 집합 (나머지 핀 흐리게) */
   highlightPointIds?: ReadonlySet<string> | null;
+  /** 대안 경로를 펼치지 않고 카메라만 맞출 구간 id */
+  focusLegId?: string | null;
+  /** 팝업 닫기 버튼을 누르면 호출 */
+  onPopupClose?: () => void;
   /** 포인트에 연결된 지출 (팝업 정보 카드에 합계 표시용) */
   expenses?: Expense[];
   selectedPointId?: string | null;
@@ -84,6 +88,8 @@ export default function TripMapCore({
   legColors,
   highlightLegIds = null,
   highlightPointIds = null,
+  focusLegId = null,
+  onPopupClose,
   expenses = [],
   selectedPointId = null,
   focusPointId = null,
@@ -134,12 +140,16 @@ export default function TripMapCore({
     [expenses, popupPoint]
   );
 
+  const cameraLegId = focusLegId ?? selectedLegId;
+  const prevCameraLegId = useRef<string | null>(null);
+  const prevFocusPointId = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!focusPointId || !mapRef.current) return;
+    if (!focusPointId || cameraLegId || !mapRef.current) return;
     const target = points.find((p) => p.id === focusPointId);
     if (!target) return;
     mapRef.current.flyTo({ center: [target.lng, target.lat], zoom: Math.max(mapRef.current.getZoom(), 14), duration: 900 });
-  }, [focusPointId, points]);
+  }, [focusPointId, cameraLegId, points]);
 
   // 핀 구성이 바뀌거나(Day 전환 등) 지도 크기가 바뀌면 전체 핀이 보이게 화면을 맞춘다
   const pointsKey = sortedPoints.map((p) => p.id).join(",");
@@ -184,13 +194,24 @@ export default function TripMapCore({
     return () => map.off?.("styleimagemissing", onMissing);
   }, [mapReady]);
 
-  // 구간을 펼치면 그 구간 경로(대안 포함)가 다 보이게 맞춘다
+  // 구간을 펼치거나 목적지를 골라 들어오는 경로를 강조하면 그 구간이 다 보이게 맞춘다. 해제하면 하루 전체로 돌아온다
+  const cameraLegOptionsCount = cameraLegId ? routeOptions.filter((o) => o.leg_id === cameraLegId).length : 0;
   useEffect(() => {
     const map = mapRef.current;
-    if (!mapReady || !map || !selectedLegId) return;
-    const leg = legs.find((l) => l.id === selectedLegId);
+    const hadFocus = Boolean(prevCameraLegId.current || prevFocusPointId.current);
+    prevCameraLegId.current = cameraLegId;
+    prevFocusPointId.current = focusPointId ?? null;
+    if (!mapReady || !map) return;
+    if (!cameraLegId) {
+      if (!focusPointId && hadFocus) setFit((n) => n + 1);
+      return;
+    }
+    const leg = legs.find((l) => l.id === cameraLegId);
     if (!leg) return;
-    const coords: [number, number][] = routeOptions.filter((o) => o.leg_id === leg.id).flatMap((o) => o.shape);
+    const matchingOptions = routeOptions.filter(
+      (o) => o.leg_id === leg.id && (cameraLegId === selectedLegId || o.method === leg.method)
+    );
+    const coords: [number, number][] = matchingOptions.flatMap((o) => o.shape);
     for (const p of points) if (p.id === leg.from_point_id || p.id === leg.to_point_id) coords.push([p.lng, p.lat]);
     if (coords.length < 2) return;
     const lngs = coords.map((c) => c[0]);
@@ -200,10 +221,10 @@ export default function TripMapCore({
         [Math.min(...lngs), Math.min(...lats)],
         [Math.max(...lngs), Math.max(...lats)],
       ],
-      { padding: 60, maxZoom: 16, duration: 600 }
+      { padding: 70, maxZoom: 16, duration: 600 }
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 펼친 구간이 바뀌거나 그 구간 경로가 새로 올 때만
-  }, [mapReady, selectedLegId, routeOptions.filter((o) => o.leg_id === selectedLegId).length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 포커스한 구간이 바뀌거나 그 구간 경로가 새로 올 때만
+  }, [mapReady, cameraLegId, selectedLegId, focusPointId, cameraLegOptionsCount]);
 
   // 개발 환경 CDP 검증용
   useEffect(() => {
@@ -324,7 +345,7 @@ export default function TripMapCore({
                   name={point.name}
                   selected={point.id === selectedPointId}
                   onClick={() => {
-                    setPopupId(point.id);
+                    setPopupId((cur) => (point.id === selectedPointId && cur === point.id ? null : point.id));
                     onPointClick?.(point.id);
                   }}
                 />
@@ -333,7 +354,7 @@ export default function TripMapCore({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setPopupId(point.id);
+                    setPopupId((cur) => (point.id === selectedPointId && cur === point.id ? null : point.id));
                     onPointClick?.(point.id);
                   }}
                   className={`max-w-28 truncate rounded-full border px-2 py-0.5 text-[10px] font-semibold shadow-sm transition-colors ${
@@ -381,7 +402,10 @@ export default function TripMapCore({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setPopupId(null)}
+                  onClick={() => {
+                    setPopupId(null);
+                    onPopupClose?.();
+                  }}
                   aria-label={t("닫기")}
                   className="-mr-1 -mt-0.5 shrink-0 rounded-full p-1 text-foreground/68 hover:bg-surface-muted hover:text-foreground"
                 >

@@ -470,6 +470,7 @@ const en: Record<string, string> = {
   "실선 탈것 · 점선 도보": "Solid: transit/drive · Dashed: walk",
   "지도에서 강조": "Highlight on map",
   "강조 해제": "Clear highlight",
+  "전체 경로 보기": "Show full route",
 };
 
 export default en;

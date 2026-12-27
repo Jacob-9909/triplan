@@ -64,6 +64,8 @@ export interface DayPlanProps {
   onGroup?: () => void;
   /** 정리 직후 되돌리기 */
   onUndo?: () => void;
+  /** 지도에 강조 중인 장소 id */
+  selectedPointId?: string | null;
   /** 장소 상세 열기 (연필 버튼) */
   onOpen: (point: MapPoint) => void;
   /** 카드를 누르면 지도를 그 장소로 옮긴다 */
@@ -98,6 +100,7 @@ export default function DayPlan({
   onUndo,
   onOpen,
   onFocus,
+  selectedPointId = null,
   area,
   onClearArea,
   onSuggest,
@@ -278,6 +281,7 @@ export default function DayPlan({
                     // 끄는 동안에는 구간이 어긋나므로 숨긴다
                     legView={leg && leg.to_point_id === shown[i + 1].id ? renderLeg(leg, point, shown[i + 1]) : undefined}
                     sortable={!!onReorder}
+                    selected={point.id === selectedPointId}
                     onOpen={() => Date.now() - lastDrag.current > 300 && onOpen(point)}
                     onFocus={() => Date.now() - lastDrag.current > 300 && onFocus(point)}
                     onDelete={onDelete}
@@ -392,6 +396,7 @@ function Stop({
   hours,
   legView,
   sortable,
+  selected = false,
   onOpen,
   onFocus,
   onDelete,
@@ -406,6 +411,7 @@ function Stop({
   /** 다음 장소로 가는 구간 카드 */
   legView?: ReactNode;
   sortable: boolean;
+  selected?: boolean;
   onOpen: () => void;
   onFocus: () => void;
   onDelete?: (id: string) => void;
@@ -438,11 +444,20 @@ function Stop({
         )}
         <div
           className={`group min-w-0 flex-1 rounded-2xl border bg-surface transition ${
-            isDragging ? "border-primary shadow-lift" : "border-border-subtle hover:border-primary/50"
+            isDragging
+              ? "border-primary shadow-lift"
+              : selected
+                ? "border-primary ring-1 ring-primary/30"
+                : "border-border-subtle hover:border-primary/50"
           }`}
         >
           <div className="flex items-center gap-1 pr-1">
-            <button type="button" onClick={onFocus} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-2.5 text-left">
+            <button
+              type="button"
+              onClick={onFocus}
+              aria-pressed={selected}
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-2.5 text-left"
+            >
               <PointThumb point={point} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold lg:whitespace-normal lg:break-words">

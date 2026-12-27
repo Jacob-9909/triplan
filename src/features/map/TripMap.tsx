@@ -25,6 +25,10 @@ export interface TripMapProps {
   highlightLegIds?: ReadonlySet<string> | null;
   /** 강조할 핀 id 집합 (나머지 핀 흐리게) */
   highlightPointIds?: ReadonlySet<string> | null;
+  /** 대안 경로를 펼치지 않고 카메라만 맞출 구간 id */
+  focusLegId?: string | null;
+  /** 팝업 닫기 버튼을 누르면 호출 */
+  onPopupClose?: () => void;
   /** 포인트에 연결된 지출 (팝업 정보 카드용) */
   expenses?: Expense[];
   selectedPointId?: string | null;
